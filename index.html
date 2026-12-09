@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapLead</title>
+<meta name="theme-color" content="#6366f1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f7fb;--bg-2:#eef1f7;--surface:#ffffff;--surface-2:#f8fafd;--line:#e5e8f0;--line-2:#d3d8e4;
+  --ink:#0f172a;--muted:#55607a;--dim:#98a2b6;--focus:#6366f1;
+  --acc:#6366f1;--acc-2:#8b5cf6;--acc-soft:#eef0ff;--acc-ink:#4338ca;
+  --blue:#e1edff;--blue-ink:#1d4ed8;--sage:#dcfce7;--sage-ink:#15803d;--rose:#fde4ee;--rose-ink:#be185d;
+  --lav:#efe9ff;--lav-ink:#6d28d9;--sand:#fff1d6;--sand-ink:#b45309;--mint:#d5f8f0;--mint-ink:#0f766e;--red-ink:#dc2626;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);--shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -12px rgba(15,23,42,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--body);font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:8px}
+a{color:inherit}
+
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:3px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:21px;padding:4px 10px 22px;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px;padding:5px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;box-shadow:0 6px 16px -6px rgba(99,102,241,.7)}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;text-align:left;font-weight:500;transition:background .25s,color .25s}
+.nav svg{width:19px;height:19px;flex-shrink:0}
+.nav:hover{color:var(--ink);background:var(--bg)}
+.nav.on{color:var(--acc-ink);background:var(--acc-soft);font-weight:600}
+.nav.on svg{color:var(--acc)}
+.nav .count{margin-left:auto;font-size:12px;min-width:22px;padding:1px 7px;border-radius:999px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;font-weight:700;text-align:center}
+.side .foot{margin-top:auto;display:grid;gap:8px}
+.main{padding:34px 44px 70px;min-width:0;max-width:1480px;width:100%}
+.head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:800;font-size:38px;letter-spacing:-.025em;line-height:1.08;color:#0b1220}
+.sub{color:var(--muted);margin-top:6px}
+.sub a{color:var(--blue-ink);font-weight:600}
+h2{font-family:var(--display);font-size:19px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+h2 .n{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:500;background:var(--bg-2);padding:1px 8px;border-radius:999px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);position:relative}
+.panel::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);pointer-events:none}
+.stack{display:grid;gap:24px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;transition:transform .2s var(--ease),box-shadow .2s,background .2s,border-color .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow);border-color:var(--dim)}
+.btn:active{transform:scale(.98)}
+.btn svg{width:17px;height:17px}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;border-color:transparent;box-shadow:0 6px 18px -8px rgba(99,102,241,.8)}
+.btn.pri:hover{filter:brightness(1.06);box-shadow:0 10px 24px -8px rgba(99,102,241,.85)}
+.btn.call{background:var(--blue);color:var(--blue-ink);border-color:#bfd6ff}
+.btn.wa{background:var(--sage);color:var(--sage-ink);border-color:#a7efc1}
+.btn.ig{background:var(--rose);color:var(--rose-ink);border-color:#fbc8dc}
+.btn.mail{background:var(--lav);color:var(--lav-ink);border-color:#d9ccff}
+.btn.visit{background:var(--sand);color:var(--sand-ink);border-color:#fdd9a0}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.btn.danger{color:var(--red-ink);border-color:#fecaca;background:transparent}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+label.f{display:grid;gap:6px;font-size:13px;color:var(--muted);font-weight:500}
+.in{width:100%;min-height:40px;padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink);transition:border-color .2s,box-shadow .2s,background .2s}
+.in:focus{outline:none;border-color:var(--focus);background:#fff;box-shadow:0 0 0 3px rgba(99,102,241,.25)}
+.in::placeholder{color:var(--dim)}
+textarea.in{resize:vertical;min-height:90px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;cursor:pointer}
+.check input{width:16px;height:16px;accent-color:var(--acc)}
+
+.rows{display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:16px;padding:15px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);transition:border-color .25s,transform .3s var(--ease),box-shadow .3s;cursor:pointer;animation:in .45s var(--ease) both}
+.row:hover{border-color:var(--line-2);transform:translateY(-2px);box-shadow:var(--shadow)}
+.row .who{flex:1;min-width:0}
+.row .name{font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row .meta{color:var(--muted);font-size:13px;margin-top:2px}
+.sit{margin-top:7px;font-size:13px;color:var(--sand-ink);background:#fff7e6;border:1px solid #fde3b3;padding:3px 9px;border-radius:8px;display:inline-block;max-width:100%}
+.row .acts{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+
+.pill{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--bg-2);color:var(--muted)}
+.pill.late{background:#fee2e2;color:var(--red-ink)}
+.pill.today{background:#fff1d6;color:var(--sand-ink)}
+.pill.nosite{background:var(--blue);color:var(--blue-ink)}
+.pill.site{background:var(--bg-2);color:var(--dim)}
+.st{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px}
+.st-novo{background:var(--blue);color:var(--blue-ink)}.st-contatado{background:var(--lav);color:var(--lav-ink)}.st-respondeu{background:var(--mint);color:var(--mint-ink)}
+.st-proposta{background:#fff1d6;color:var(--sand-ink)}.st-fechado{background:var(--sage);color:var(--sage-ink)}.st-perdido{background:var(--rose);color:var(--rose-ink)}
+
+.today-top{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+.ring{width:132px;height:132px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:11}
+.ring .bg{stroke:var(--bg-2)}
+.ring .fg{stroke:url(#rg);stroke-linecap:round;transition:stroke-dashoffset 1.4s var(--ease)}
+.ring .val{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .val b{font-family:var(--display);font-size:32px;line-height:1}
+.ring .val span{font-size:12px;color:var(--muted)}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mini div{padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.mini div:nth-child(1){background:#eef0ff}.mini div:nth-child(2){background:#e6fbf4}.mini div:nth-child(3){background:#fff5e0}.mini div:nth-child(4){background:#e9fbe9}
+.mini b{display:block;font-family:var(--display);font-size:24px;line-height:1.1}
+.mini span{font-size:12px;color:var(--muted)}
+
+.board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.col{border-radius:16px;background:var(--bg-2);padding:10px;min-height:220px;border:1px dashed transparent;transition:border-color .2s,background .2s}
+.col.over{border-color:var(--dim);background:#e7eaf6}
+.col h3{font-family:var(--display);font-size:14px;display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px}
+.col h3 .st{font-family:var(--body)}
+.kc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:grab;transition:transform .25s var(--ease),box-shadow .25s,opacity .2s}
+.kc:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.kc.drag{opacity:.4}
+.kc b{display:block;font-size:14px}
+.kc small{display:block;color:var(--muted);font-size:12px}
+.kc .sit{font-size:12px;margin-top:6px}
+.kc .pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi b{font-family:var(--display);font-size:34px;display:block;line-height:1.1}
+.kpis .kpi:nth-child(1){border-top:3px solid #6366f1}.kpis .kpi:nth-child(2){border-top:3px solid #14b8a6}.kpis .kpi:nth-child(3){border-top:3px solid #f59e0b}.kpis .kpi:nth-child(4){border-top:3px solid #22c55e}.kpis .kpi:nth-child(5){border-top:3px solid #ec4899}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;padding:3px;background:var(--bg-2)}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;color:var(--muted);cursor:pointer;font-weight:600;font-size:13px}
+.seg button.on{background:var(--surface);color:var(--acc-ink);box-shadow:var(--shadow)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:180px;padding-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#8b5cf6,#6366f1);transform-origin:bottom;animation:grow .9s var(--ease) both;min-height:3px}
+.bar.zero i{background:var(--bg-2)}
+.bar span{font-size:11px;color:var(--dim)}
+.bar em{font-style:normal;font-size:12px;color:var(--muted)}
+@keyframes grow{from{transform:scaleY(0)}}
+.funnel{display:grid;gap:10px}
+.fl{display:grid;grid-template-columns:110px 1fr 40px;align-items:center;gap:12px;font-size:14px}
+.fl .track{height:12px;border-radius:999px;background:var(--bg-2);overflow:hidden}
+.fl .track i{display:block;height:100%;border-radius:999px;animation:widen 1.1s var(--ease) both;transform-origin:left}
+@keyframes widen{from{transform:scaleX(0)}}
+.fl b{text-align:right}
+
+.sbar{display:grid;grid-template-columns:1.1fr 1.3fr auto;gap:12px;align-items:start}
+
+.picker{position:relative}
+.opts{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:15;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;box-shadow:0 18px 40px -16px rgba(15,23,42,.35);max-height:340px;overflow-y:auto;padding:6px;display:none}
+.opts.on{display:block;animation:in .2s var(--ease)}
+.opts .grp{font-size:11.5px;font-weight:700;color:var(--dim);padding:8px 10px 4px}
+.opt{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.opt:hover,.opt.act{background:var(--bg-2)}
+.opt mark{background:#fff1d6;color:inherit;border-radius:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.chips span{font-size:12px;color:var(--dim)}
+.chip{border:1px solid var(--line-2);background:var(--surface-2);border-radius:999px;padding:3px 11px;font-size:13px;cursor:pointer;color:var(--ink);transition:background .2s}
+.chip:hover{background:var(--bg-2)}
+.res{display:grid;gap:8px}
+.ri-info{cursor:pointer;border-radius:8px;outline-offset:4px}.ri-info:hover .name{text-decoration:underline;text-underline-offset:3px}
+.btn.add{min-width:118px;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;border-color:transparent}
+.btn.add.on{background:var(--sage);color:var(--sage-ink);border-color:#a7efc1;animation:pulse-add .45s var(--ease)}
+.btn.add.on:hover::after{content:" · desfazer";font-weight:500}
+@keyframes pulse-add{40%{transform:scale(1.08)}}
+.ri{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);animation:in .35s var(--ease) both}
+.ri.in-crm{opacity:.5}
+.ri .name{font-weight:600}
+.ri .meta{color:var(--muted);font-size:13px}
+.ri .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+
+.loader{display:flex;align-items:center;gap:12px;color:var(--muted);padding:24px}
+.orbit-l{width:24px;height:24px;border-radius:50%;border:2.5px solid var(--line-2);border-top-color:var(--ink);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.facts{display:grid;gap:12px;font-size:14.5px;color:var(--muted);line-height:1.55}.facts b{color:var(--ink)}
+.draw-line{stroke-dasharray:2000;stroke-dashoffset:2000;animation:draw 1.6s var(--ease) forwards}@keyframes draw{to{stroke-dashoffset:0}}
+@media (max-width:1100px){.stats2{grid-template-columns:1fr!important}}
+.fonte{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.fonte button{border:1.5px solid var(--line);background:var(--surface);border-radius:16px;padding:14px 16px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:14px;color:var(--muted);transition:border-color .25s,box-shadow .25s,transform .25s var(--ease)}
+.fonte button:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.fonte button b{display:block;font-size:15.5px;color:var(--ink);font-family:var(--display);letter-spacing:-.01em}.fonte button small{font-size:12.5px}
+.fonte button.on{border-color:var(--acc);box-shadow:0 0 0 4px rgba(99,102,241,.14),var(--shadow)}
+.fonte button:not(.on){opacity:.75}
+.fonte img,.fonte-ico{width:34px;height:34px;flex-shrink:0;border-radius:10px}
+.fonte-ico{display:grid;place-items:center;background:linear-gradient(135deg,#0f172a,#334155);color:#fff;font-weight:800}
+.busca-grid{display:grid;grid-template-columns:minmax(380px,1fr) minmax(360px,1.05fr);gap:18px;align-items:stretch}
+.busca-ctrl{display:flex;flex-direction:column}
+.bloco{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.bloco-t{font-family:var(--display);font-weight:700;font-size:14px;margin-bottom:10px;color:var(--ink)}
+.seg.wide{display:flex;width:100%}.seg.wide button{flex:1;padding:8px 6px}
+.area-hint{margin-top:10px}
+.area-box{margin-top:12px;display:grid;gap:10px}
+.area-box input[type=range]{width:100%;accent-color:var(--acc)}
+.area-box label.f{grid-template-columns:auto 1fr;align-items:center;column-gap:8px}.area-box label.f input[type=range]{grid-column:1/-1}
+.pino i{display:block;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc-2));border:4px solid #ffffff;box-shadow:0 2px 8px rgba(15,23,42,.45);cursor:grab}
+.bairros{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;padding:2px}
+.chip.on{background:var(--acc-soft);border-color:#c7d2fe;color:var(--acc-ink);font-weight:600}
+.busca-acao{margin-top:auto;padding-top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mapa-wrap{padding:8px;display:flex;flex-direction:column;min-height:520px}
+.mapa{flex:1;min-height:480px;border-radius:12px;overflow:hidden;background:var(--bg-2);z-index:0}
+.mapa-res{min-height:360px}
+.mapa-leg{display:flex;gap:16px;padding:8px 8px 2px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.lg.area{background:rgba(99,102,241,.4);border:1.5px solid #6366f1}.lg.bai{background:#22c55e;border:1.5px solid #15803d}.lg.emp{background:#6366f1;border:1.5px solid #0f172a}
+.res-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:26px 0 12px}
+.banner.info{background:var(--blue);border-color:#bfd6ff;color:var(--blue-ink)}
+.leaflet-container{font-family:var(--body)}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.leaflet-popup-content .btn{min-height:30px}
+@media (max-width:1200px){.busca-grid{grid-template-columns:1fr}.mapa-wrap{min-height:400px}.mapa{min-height:380px}}
+@media (max-width:820px){.fonte{grid-template-columns:1fr}}
+.panel.drop{outline:2px dashed var(--focus);outline-offset:4px;background:#f5f6ff}
+.salvas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.salva{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s,border-color .25s;animation:in .4s var(--ease) both}
+.salva:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line-2)}
+.salva-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.salva-top b{font-size:16px}
+.salva-num{margin:10px 0}.salva-num b{font-family:var(--display);font-size:30px;line-height:1;display:block}.salva-num span{font-size:12.5px;color:var(--muted)}
+.salva-bar{height:6px;border-radius:999px;background:var(--bg-2);overflow:hidden;margin-bottom:8px}.salva-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#14b8a6);border-radius:999px}
+.salva small{color:var(--dim);font-size:12px}
+.uso-top{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}
+.uso-num{text-align:right}.uso-num b{font-family:var(--display);font-size:34px;line-height:1;display:block}.uso-num span{font-size:12px;color:var(--muted)}
+.uso-bar{height:12px;border-radius:999px;background:var(--bg-2);overflow:hidden;margin:16px 0 12px}.uso-bar i{display:block;height:100%;border-radius:999px;transform-origin:left;animation:widen 1.1s var(--ease) both}
+.uso-stats{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.uso-stats b{color:var(--ink)}
+.uso-log{display:grid;gap:6px;font-size:13px}.uso-log div{display:grid;grid-template-columns:110px 1fr auto;gap:12px;padding:7px 10px;border-radius:8px;background:var(--surface-2)}.uso-log span:first-child{color:var(--dim)}
+.empty{color:var(--muted);text-align:center;padding:34px 20px;border:1.5px dashed var(--line-2);border-radius:14px;background:rgba(255,255,255,.5)}
+.hint{color:var(--dim);font-size:13px}
+
+.modal{position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.35);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:30px 16px;overflow-y:auto;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}}
+.box{width:100%;max-width:1120px;display:grid;grid-template-columns:1fr 430px;gap:18px;animation:pop .4s var(--ease)}
+.box.solo{max-width:680px;grid-template-columns:1fr}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.985)}}
+.mhead{display:flex;align-items:start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.mhead h2{font-size:25px;margin:0}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;display:grid;place-items:center;color:var(--muted)}
+.x:hover{color:var(--ink)}
+.notes{display:grid;gap:8px;max-height:280px;overflow-y:auto;padding-right:4px}
+.note{border-left:3px solid var(--line-2);padding:6px 10px;background:var(--surface-2);border-radius:0 8px 8px 0;font-size:14px}
+.note small{color:var(--dim);font-size:12px;display:block}
+.script{white-space:pre-wrap;font-size:14.5px;line-height:1.6;max-height:330px;overflow-y:auto;padding-right:6px}
+.script .sec{display:block;font-family:var(--display);font-weight:700;color:var(--blue-ink);font-size:13px;margin:12px 0 2px}
+.script .sec:first-child{margin-top:0}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--bg-2);padding:4px;border-radius:12px;margin-bottom:16px}
+.tab{border:0;background:none;padding:8px 2px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .2s,color .2s}
+.tab svg{width:17px;height:17px}
+.tab.on{background:var(--surface);color:var(--acc-ink);box-shadow:var(--shadow)}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.results .btn{justify-content:flex-start;min-height:42px}
+.results .btn .dot{width:9px;height:9px;border-radius:50%}
+.sep{height:1px;background:var(--line);margin:16px 0}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);opacity:0;z-index:40;padding:12px 18px;border-radius:12px;background:#0f172a;color:var(--surface);box-shadow:0 16px 40px -10px rgba(15,23,42,.5);transition:all .4s var(--ease);font-weight:500;display:flex;gap:10px;align-items:center}
+.toast.on{transform:translate(-50%,0);opacity:1}
+.toast i{width:8px;height:8px;border-radius:50%;background:#4ade80}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid #fde3b3;background:#fff7e6;color:var(--sand-ink);margin-bottom:20px;font-size:14px}
+.view{animation:viewin .45s var(--ease)}
+@keyframes viewin{from{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:1100px){.box{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:820px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.side .foot{display:none}.brand{padding-bottom:0}.main{padding:20px}.mini,.kpis{grid-template-columns:1fr 1fr}.sbar,.grid2,.today-top{grid-template-columns:1fr}.sbar > div[style*="margin-top:25px"]{margin-top:0!important}.row{flex-wrap:wrap}}
+
+/* ===== Pro: novos componentes ===== */
+.av{flex-shrink:0;width:38px;height:38px;border-radius:12px;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:13.5px;letter-spacing:.02em;box-shadow:0 4px 12px -6px rgba(15,23,42,.45)}
+.av-lg{width:52px;height:52px;border-radius:16px;font-size:18px}
+.av-acao{background:var(--bg-2);color:var(--muted);box-shadow:none}
+.ri .name .av{width:30px;height:30px;border-radius:9px;font-size:12px;margin-right:4px}
+.ri .name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.score{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 7px;border-radius:8px;font-size:12px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.s-hot{background:linear-gradient(135deg,#f43f5e,#f97316)}.s-warm{background:linear-gradient(135deg,#f59e0b,#eab308)}.s-cold{background:linear-gradient(135deg,#60a5fa,#818cf8)}
+.pill.cel{background:#dcfce7;color:#15803d}.pill.aberto{background:#d1fae5;color:#047857}.pill.fechado{background:#f1f5f9;color:#64748b}.pill.valor{background:#ede9fe;color:#6d28d9}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
+.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:end;padding:30px 32px;border-radius:22px;margin-bottom:26px;color:#fff;
+  background:radial-gradient(120% 140% at 0% 0%,#818cf8 0%,transparent 55%),radial-gradient(90% 120% at 100% 100%,#ec4899 0%,transparent 55%),linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 24px 50px -24px rgba(79,70,229,.7)}
+.hero::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M0 80h160M80 0v160' stroke='white' stroke-opacity='.06'/%3E%3C/svg%3E");pointer-events:none}
+.hero h1{color:#fff;font-size:40px}.hero-dia{opacity:.8;font-size:14px}.hero-dia::first-letter{text-transform:uppercase}
+.hero-sub{margin-top:8px;font-size:16px;opacity:.92}.hero-sub b{font-size:18px}
+.hero-acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;position:relative;z-index:1}
+.hero-btn{background:#fff;color:#4338ca;border:0;font-size:15px;min-height:46px;padding:0 20px;box-shadow:0 10px 24px -10px rgba(0,0,0,.4)}
+.hero-btn:hover{box-shadow:0 14px 30px -10px rgba(0,0,0,.5)}
+.hero-ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35);min-height:46px}
+.hero-fin{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
+.hero-fin>div{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px)}
+.hero-fin span{font-size:12.5px;opacity:.85;display:block}.hero-fin b{font-family:var(--display);font-size:24px}
+.hero-meta{grid-column:1/-1}.hm-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:8px}.hm-bar i{display:block;height:100%;background:#fff;border-radius:999px}
+.fin{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.fin-card{border-radius:16px;padding:16px 18px;color:#fff;box-shadow:var(--shadow)}
+.fin-card span{font-size:13px;opacity:.9;display:block}.fin-card b{font-family:var(--display);font-size:28px;display:block;margin:2px 0}.fin-card small{opacity:.85;font-size:12px}.fin-card a{color:#fff}
+.f1{background:linear-gradient(135deg,#22c55e,#14b8a6)}.f2{background:linear-gradient(135deg,#f59e0b,#f97316)}.f3{background:linear-gradient(135deg,#6366f1,#8b5cf6)}.f4{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+.modelos-st{display:grid;gap:10px}.modelos-st>div{display:grid;grid-template-columns:1.2fr 2fr 50px 70px;gap:12px;align-items:center;font-size:14px}
+.modelos-st .track{height:10px;border-radius:999px;background:var(--bg-2);overflow:hidden}.modelos-st .track i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#ec4899);border-radius:999px}
+.modelos-st small{color:var(--dim)}
+.modelo-ed{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.kc-top{display:flex;align-items:center;gap:8px}.kc-top .av{width:26px;height:26px;border-radius:8px;font-size:11px}.kc-top b{flex:1;min-width:0}
+.col-soma{font-size:12.5px;font-weight:700;color:var(--acc-ink);padding:0 6px 8px}
+.col-novo h3{color:#1d4ed8}.col-contatado h3{color:#6d28d9}.col-respondeu h3{color:#0f766e}.col-proposta h3{color:#b45309}.col-fechado h3{color:#15803d}.col-perdido h3{color:#be185d}
+.diag{margin-top:18px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#f5f3ff,#eef2ff);border:1px solid #e0e7ff}
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 10px}
+.gauge{border-radius:12px;padding:10px;text-align:center;background:#fff;border:1px solid var(--line)}
+.gauge b{display:block;font-family:var(--display);font-size:26px;line-height:1.1}.gauge span{font-size:11.5px;color:var(--muted)}
+.g-bad b{color:#e11d48}.g-mid b{color:#d97706}.g-ok b{color:#16a34a}
+.diag-flags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.args{background:#fff;border-radius:12px;padding:12px 14px;border:1px dashed #c7d2fe;margin-bottom:8px;display:grid;gap:6px}.args p{font-size:14px;color:var(--ink)}.args .btn{justify-self:start}
+.info-lead{display:grid;gap:6px;margin-bottom:16px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:14px}
+.info-lead span{display:inline-block;min-width:78px;color:var(--dim);font-size:12.5px}
+.sessao-bar{position:sticky;top:0;z-index:5;width:100%;max-width:1120px;margin:0 auto 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding:14px 18px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed,#db2777);box-shadow:0 16px 36px -16px rgba(79,70,229,.8)}
+.sessao-bar .btn{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)}
+.sb-prog{height:6px;border-radius:999px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.sb-prog i{display:block;height:100%;background:#fff;border-radius:999px;transition:width .5s var(--ease)}
+.sb-atalhos{grid-column:1/-1;color:rgba(255,255,255,.85)!important}
+kbd{font-family:var(--body);font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--muted)}
+.sessao-bar kbd{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff}
+.kbtn{justify-content:space-between;background:var(--bg)}.kbtn kbd{margin-left:8px}
+.modal{flex-direction:column;align-items:center;justify-content:flex-start}
+.pal-bg{z-index:1100;padding-top:12vh}
+.paleta{width:100%;max-width:620px;background:#fff;border-radius:18px;box-shadow:0 30px 80px -20px rgba(15,23,42,.45);overflow:hidden;animation:pop .25s var(--ease)}
+.paleta>.in{border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:58px;font-size:17px;padding:0 20px;background:#fff}
+.paleta>.in:focus{box-shadow:none}
+.pal-res{max-height:420px;overflow-y:auto;padding:6px}
+.pal-it{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:9px 12px;border-radius:10px;cursor:pointer}
+.pal-it .av{width:32px;height:32px;border-radius:10px;font-size:12px}
+.pal-it b{display:block;font-size:14.5px}.pal-it small{color:var(--muted);font-size:12.5px}
+.pal-it.on,.pal-it:hover{background:var(--acc-soft)}
+.resumo{text-align:center;position:relative;overflow:hidden}.resumo .mini{text-align:left}
+.festa{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden}
+.festa i{position:absolute;bottom:-20px;width:10px;height:14px;border-radius:3px;animation:voa 1.9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes voa{to{transform:translate(var(--x),calc(var(--y) - 30vh)) rotate(var(--r));opacity:0}}
+@media (max-width:1100px){.hero{grid-template-columns:1fr}.fin{grid-template-columns:1fr 1fr}.gauges{grid-template-columns:1fr 1fr}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Menu">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg>MapLead</div>
+    <div id="navs"></div>
+    <div class="foot">
+      <button class="btn kbtn" onclick="abrirPaleta()">Buscar <kbd>Ctrl K</kbd></button>
+      <button class="btn pri" onclick="abrirLead()">+ Novo lead</button>
+      <button class="btn ghost sm" onclick="exportar()">Fazer backup</button>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="modal"></div>
+<div id="paleta"></div>
+<div class="toast" id="toast"><i></i><span></span></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs></svg>
+
+<script>
+/* ================= Dados ================= */
+const KEY = "maplead_v1";
+const STATUS = [["novo","Novo"],["contatado","Contatado"],["respondeu","Respondeu"],["proposta","Proposta"],["fechado","Fechado"],["perdido","Perdido"]];
+const ATIVOS = ["novo","contatado","respondeu","proposta"];
+const NOME_STATUS = Object.fromEntries(STATUS);
+
+const ROTEIRO_PADRAO = `[ABERTURA]
+Oi, tudo bem? Falo com o responsável pela {empresa}? Aqui é o {seu_nome}, da LoidSites. É rapidinho, 30 segundos.
+
+[GANCHO]
+Eu estava procurando {nicho} em {cidade} no Google e vi que a {empresa} {situacao_site}. Hoje quem procura pelo celular acaba indo para quem aparece primeiro.
+
+[OFERTA]
+Eu crio sites profissionais, com botão direto para o seu WhatsApp, prontos em poucos dias. Posso te mandar um exemplo pelo WhatsApp para você ver com calma?
+
+[FECHAMENTO]
+Esse número é WhatsApp? Qual o melhor horário para conversarmos 5 minutos?
+
+[OBJEÇÕES]
+"Já tenho Instagram" → O Instagram não aparece bem no Google. O site faz você ser achado por quem ainda não te conhece.
+"Está caro / sem dinheiro agora" → Entendo. Te mando o exemplo e o valor, e você decide sem compromisso.
+"Não tenho tempo" → Sem problema, mando pelo WhatsApp e você vê quando puder.
+"Vou pensar" → Claro. Posso te chamar na {dia_retorno} para saber o que achou?`;
+
+const INSTA_PADRAO = `Oi! Tudo bem? Aqui é o {seu_nome}, da LoidSites. Vi o perfil da {empresa} e curti muito o trabalho de vocês. Percebi que vocês {situacao_site}. Eu crio sites profissionais que ajudam a aparecer no Google em {cidade}. Posso te mandar um exemplo?`;
+const EMAIL_ASSUNTO_PADRAO = `Site profissional para a {empresa}`;
+const EMAIL_PADRAO = `Olá, tudo bem?
+
+Meu nome é {seu_nome}, sou da LoidSites. Vi a {empresa} em {cidade} e percebi que vocês {situacao_site}.
+
+Eu crio sites profissionais, rápidos e prontos para celular, com botão direto para o WhatsApp, para que novos clientes encontrem vocês no Google.
+
+Posso te mostrar um exemplo? Veja meu trabalho em https://loidsites.vercel.app
+
+Abraço,
+{seu_nome}`;
+const WHATS_PADRAO = `Olá, tudo bem? Aqui é o {seu_nome}, da LoidSites. Vi a {empresa} em {cidade} e percebi que vocês {situacao_site}. Eu crio sites profissionais e rápidos, com botão direto para o WhatsApp. Posso te mostrar um exemplo? https://loidsites.vercel.app`;
+
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { db = {}; }
+db.leads = db.leads || [];
+db.eventos = db.eventos || [];
+db.config = Object.assign({ meta: 20, nome: "", googleKey: "", cidades: [], roteiro: ROTEIRO_PADRAO, whats: WHATS_PADRAO, insta: INSTA_PADRAO, emailAssunto: EMAIL_ASSUNTO_PADRAO, email: EMAIL_PADRAO, ultimoBackup: null }, db.config || {});
+db.leads.forEach(l => { l.notas = l.notas || []; l.tentativas = l.tentativas || 0; });
+
+const salvar = () => localStorage.setItem(KEY, JSON.stringify(db));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const hoje = () => new Date().toLocaleDateString("en-CA");
+const diaMais = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA"); };
+const fmt = d => d ? d.split("-").reverse().slice(0, 2).join("/") : "";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const getLead = id => db.leads.find(l => l.id === id);
+
+function numero(t) { let n = (t || "").replace(/\D/g, ""); if (n.length === 10 || n.length === 11) n = "55" + n; return n.length >= 12 ? n : ""; }
+function log(tipo, leadId, extra) { db.eventos.push({ t: new Date().toISOString(), d: hoje(), tipo, lead: leadId, ...(extra || {}) }); }
+function nota(l, texto) { l.notas.unshift({ data: new Date().toISOString(), texto }); }
+function diaSemana(iso) { return new Date(iso + "T12:00").toLocaleDateString("pt-BR", { weekday: "long" }); }
+
+function preencher(tpl, l) {
+  return tpl
+    .replaceAll("{empresa}", l.empresa || "sua empresa")
+    .replaceAll("{cidade}", l.cidade || "sua cidade")
+    .replaceAll("{nicho}", (l.nicho || "empresas").toLowerCase())
+    .replaceAll("{seu_nome}", db.config.nome || "[seu nome]")
+    .replaceAll("{situacao_site}", l.tem_site ? "tem um site que dá para deixar mais moderno" : "ainda não tem site")
+    .replaceAll("{dia_retorno}", diaSemana(diaMais(2)))
+    .replaceAll("{previa}", tpl.includes("{previa}") ? linkPrevia(l) : "")
+    .replaceAll("{diagnostico}", argumentos(l) || "Fiz uma análise rápida e vi que dá para melhorar bastante a presença de vocês no Google.");
+}
+
+/* ================= Toast ================= */
+let tt;
+function toast(msg) { const t = $("toast"); t.querySelector("span").textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400); }
+
+/* ================= Navegação ================= */
+let view = "hoje";
+const ICON = {
+  hoje: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+  pipeline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/></svg>',
+  buscar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  numeros: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  whats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg>',
+  insta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>',
+  email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  visita: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  salvas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+  consumo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/></svg>',
+  config: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+const VIEWS = [["hoje","Contatar hoje"],["pipeline","Pipeline"],["buscar","Buscar leads"],["salvas","Já pesquisadas"],["numeros","Números"],["consumo","Consumo da API"],["config","Configurações"]];
+
+function ir(v) { if (v === "salvas" && view !== "salvas") { salvaAberta = null; } if (v === "buscar" && salvaAberta) { busca.res = null; salvaAberta = null; } view = v; render(); scrollTo({ top: 0 }); }
+function render() {
+  const fila = filaHoje();
+  $("navs").innerHTML = VIEWS.map(([v, t]) => `<button class="nav ${view === v ? "on" : ""}" onclick="ir('${v}')">${ICON[v]}<span>${t}</span>${v === "hoje" && fila.total ? `<span class="count">${fila.total}</span>` : ""}</button>`).join("");
+  $("main").innerHTML = `<div class="view">${({ hoje: vHoje, pipeline: vPipeline, buscar: vBuscar, salvas: vSalvas, numeros: vNumeros, consumo: vConsumo, config: vConfig })[view]()}</div>`;
+  atualizarTitulo();
+  if (view === "pipeline") ligarDnD();
+  if ($("mapa")) montarMapa(); else if (mapa) { try { mapa.remove(); } catch (e) {} mapa = null; }
+  if (view === "buscar" && db.config.fonte === "scraper" && scraperModo === null) pingScraper();
+  if (view === "hoje") requestAnimationFrame(() => { const r = document.querySelector(".ring .fg"); if (r) r.style.strokeDashoffset = r.dataset.to; });
+}
+
+/* ================= Componentes ================= */
+function pills(l) {
+  const p = [];
+  if (l.followup && ATIVOS.includes(l.status)) {
+    if (l.followup < hoje()) p.push(`<span class="pill late">Atrasado ${fmt(l.followup)}</span>`);
+    else if (l.followup === hoje()) p.push(`<span class="pill today">Hoje</span>`);
+    else p.push(`<span class="pill">Retorno ${fmt(l.followup)}</span>`);
+  }
+  p.push(l.tem_site ? `<span class="pill site">Tem site</span>` : `<span class="pill nosite">Sem site</span>`);
+  if (l.tentativas) p.push(`<span class="pill">${l.tentativas} tentativa${l.tentativas > 1 ? "s" : ""}</span>`);
+  if (l.valor) p.push(`<span class="pill valor">${brl(l.valor)}</span>`);
+  return p.join("") + pillsExtra(l);
+}
+function botoes(l) {
+  const n = numero(l.telefone);
+  return `<button class="btn pri sm" onclick="event.stopPropagation();contatar('${l.id}')">Contatar</button>
+    ${n ? `<button class="btn call sm" title="Ligar" onclick="event.stopPropagation();contatar('${l.id}','ligacao',true)">${ICON.hoje}Ligar</button>
+    <button class="btn wa sm" title="WhatsApp" onclick="event.stopPropagation();contatar('${l.id}','whats')">${ICON.whats}WhatsApp</button>` : ""}`;
+}
+function linha(l, i = 0) {
+  return `<div class="row" style="animation-delay:${Math.min(i, 12) * 40}ms" onclick="abrirLead('${l.id}')">
+    ${avatar(l.empresa, l.nicho)}
+    <div class="who">
+      <div class="name">${esc(l.empresa)} <span class="st st-${l.status}">${NOME_STATUS[l.status]}</span>${scoreHTML(l)}</div>
+      <div class="meta">${esc([l.nicho, l.cidade, l.telefone].filter(Boolean).join("  ·  "))}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${pills(l)}</div>
+      ${l.situacao ? `<div class="sit">${esc(l.situacao)}</div>` : ""}
+    </div>
+    <div class="acts">${botoes(l)}</div>
+  </div>`;
+}
+
+/* ================= Hoje ================= */
+function filaHoje() {
+  const h = hoje(), at = db.leads.filter(l => ATIVOS.includes(l.status));
+  const atrasados = at.filter(l => l.followup && l.followup < h).sort((a, b) => a.followup.localeCompare(b.followup));
+  const deHoje = at.filter(l => l.followup === h);
+  const novos = at.filter(l => l.status === "novo" && !l.followup && !l.tentativas);
+  return { atrasados, deHoje, novos, total: atrasados.length + deHoje.length + novos.length };
+}
+function contagem(dias, tipos) {
+  const ini = diaMais(-(dias - 1));
+  return db.eventos.filter(e => e.d >= ini && tipos.includes(e.tipo)).length;
+}
+const CONTATO = ["ligacao", "whats", "insta", "email", "visita"];
+function contatosHoje() { return new Set(db.eventos.filter(e => e.d === hoje() && CONTATO.includes(e.tipo)).map(e => e.lead)).size; }
+
+function vHoje() {
+  const f = filaHoje(), feitos = contatosHoje(), meta = Math.max(1, +db.config.meta || 20);
+  const C = 2 * Math.PI * 56, pct = Math.min(1, feitos / meta);
+  const hora = new Date().getHours(), saud = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
+  const precisaBackup = db.leads.length && (!db.config.ultimoBackup || (Date.now() - new Date(db.config.ultimoBackup)) > 7 * 864e5);
+  const bloco = (titulo, lista, vazio) => `<section><h2>${titulo} <span class="n">${lista.length}</span></h2>${lista.length ? `<div class="rows">${lista.map(linha).join("")}</div>` : `<p class="empty">${vazio}</p>`}</section>`;
+  return `
+  ${precisaBackup ? `<div class="banner"><span>Faz mais de 7 dias sem backup. Se o navegador for limpo, seus leads somem.</span><button class="btn sm" onclick="exportar()">Fazer backup agora</button></div>` : ""}
+  ${!db.leads.length && location.protocol.startsWith("http") ? `<div class="banner info"><span><b>Primeira vez aqui?</b> Para trazer os leads do MapLead do seu PC: lá, clique em Fazer backup; aqui, vá em Configurações e use Restaurar backup.</span><button class="btn sm" onclick="ir('config')">Restaurar backup</button></div>` : ""}
+  <div class="hero">
+    <div><p class="hero-dia">${new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p><h1>${saud}${db.config.nome ? ", " + esc(db.config.nome) : ""}</h1>
+      <p class="hero-sub">${f.total ? `Você tem <b>${f.total}</b> contato${f.total > 1 ? "s" : ""} para fazer hoje.` : "Fila vazia. Hora de buscar leads novos."}</p>
+      <div class="hero-acts">${f.total ? `<button class="btn hero-btn" onclick="iniciarSessao()">▶ Iniciar sessão de contatos</button>` : ""}<button class="btn hero-ghost" onclick="ir('buscar')">${ICON.buscar}Buscar leads</button></div></div>
+    ${(() => { const fi = financeiro(); return `<div class="hero-fin"><div><span>Fechado no mês</span><b>${brl(fi.fechado)}</b></div><div><span>Em propostas</span><b>${brl(fi.emProposta)}</b></div>${fi.meta ? `<div class="hero-meta"><span>Meta ${brl(fi.meta)}</span><div class="hm-bar"><i style="width:${Math.min(100, fi.fechado / fi.meta * 100)}%"></i></div></div>` : `<div><span>Ticket médio</span><b>${brl(fi.ticket)}</b></div>`}</div>`; })()}
+  </div>
+  <div class="panel today-top" style="margin-bottom:26px">
+    <div class="ring"><svg viewBox="0 0 132 132"><circle class="bg" cx="66" cy="66" r="56"/><circle class="fg" cx="66" cy="66" r="56" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-to="${C * (1 - pct)}"/></svg>
+      <div class="val"><b>${feitos}</b><span>de ${meta} contatos</span></div></div>
+    <div><h2 style="margin-bottom:6px">${pct >= 1 ? "Meta do dia batida" : `Faltam ${meta - feitos} contatos para a meta`}</h2>
+      <p class="sub" style="margin:0 0 14px">Empresas contatadas hoje por qualquer canal, contando cada uma uma vez.</p>
+      <div class="mini">
+        <div><b>${contagem(1, ["ligacao"])}</b><span>Ligações</span></div>
+        <div><b>${contagem(1, ["whats", "insta", "email"])}</b><span>Mensagens</span></div>
+        <div><b>${contagem(1, ["resposta"])}</b><span>Respostas</span></div>
+        <div><b>${contagem(1, ["fechado"])}</b><span>Fechados</span></div>
+      </div></div>
+  </div>
+  <div class="stack">
+    ${f.atrasados.length ? bloco(`<i class="dotc" style="background:#f43f5e"></i>Atrasados`, f.atrasados, "") : ""}
+    ${bloco(`<i class="dotc" style="background:#f59e0b"></i>Retornos de hoje`, f.deHoje, "Nenhum retorno marcado para hoje.")}
+    ${bloco(`<i class="dotc" style="background:#6366f1"></i>Novos para contatar`, [...f.novos].sort((a, b) => pontuar(b) - pontuar(a)), db.leads.length ? "Todos os leads novos já foram contatados. Busque mais leads." : `Nenhum lead ainda. <button class="btn sm" style="margin-left:8px" onclick="ir('buscar')">Buscar leads</button>`)}
+  </div>`;
+}
+
+/* ================= Pipeline ================= */
+let filtro = "";
+function vPipeline() {
+  const q = filtro.toLowerCase();
+  const ls = db.leads.filter(l => !q || [l.empresa, l.nicho, l.cidade, l.situacao, l.telefone].some(v => (v || "").toLowerCase().includes(q)));
+  return `<div class="head"><div><h1>Pipeline</h1><p class="sub">Arraste os cards entre as colunas para mudar o status.</p></div>
+    <input class="in" style="max-width:280px" placeholder="Buscar empresa, nicho, cidade..." value="${esc(filtro)}" oninput="filtro=this.value;clearTimeout(window._f);window._f=setTimeout(()=>{render();const i=document.querySelector('.head .in');i.focus();i.setSelectionRange(i.value.length,i.value.length)},180)"></div>
+  <div class="board">${STATUS.map(([v, t]) => {
+    const c = ls.filter(l => l.status === v);
+    const soma = c.reduce((a, l) => a + (+l.valor || 0), 0);
+    return `<div class="col col-${v}" data-st="${v}"><h3>${t} <span class="st st-${v}">${c.length}</span></h3>${soma ? `<div class="col-soma">${brl(soma)}</div>` : ""}
+      ${c.map(l => `<div class="kc" draggable="true" data-id="${l.id}" onclick="abrirLead('${l.id}')"><div class="kc-top">${avatar(l.empresa, l.nicho)}<b>${esc(l.empresa)}</b>${scoreHTML(l)}</div><small>${esc([l.nicho, l.cidade].filter(Boolean).join(" · "))}</small>${l.situacao ? `<div class="sit">${esc(l.situacao)}</div>` : ""}<div class="pills">${pills(l)}</div></div>`).join("")}
+    </div>`;
+  }).join("")}</div>`;
+}
+function ligarDnD() {
+  document.querySelectorAll(".kc").forEach(c => {
+    c.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", c.dataset.id); c.classList.add("drag"); });
+    c.addEventListener("dragend", () => c.classList.remove("drag"));
+  });
+  document.querySelectorAll(".col").forEach(col => {
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("over"); });
+    col.addEventListener("dragleave", () => col.classList.remove("over"));
+    col.addEventListener("drop", e => { e.preventDefault(); col.classList.remove("over"); mudarStatus(getLead(e.dataTransfer.getData("text/plain")), col.dataset.st); salvar(); render(); });
+  });
+}
+function mudarStatus(l, st) {
+  if (!l || l.status === st) return;
+  const de = l.status; l.status = st;
+  if (st === "respondeu") log("resposta", l.id);
+  if (st === "proposta") { log("proposta", l.id); l.teveProposta = true; }
+  if (st === "fechado") { log("fechado", l.id); l.fechadoEm = hoje(); if (sessao) sessao.fechados++; }
+  if (st === "respondeu" && sessao) sessao.respostas++;
+  nota(l, `Status: ${NOME_STATUS[de]} → ${NOME_STATUS[st]}`);
+}
+
+/* ================= Buscar leads (OpenStreetMap) ================= */
+const NICHOS = {
+  "Barbearia / cabeleireiro": ['["shop"="hairdresser"]'],
+  "Salão de beleza / estética": ['["shop"="beauty"]'],
+  "Pizzaria": ['["amenity"="restaurant"]["cuisine"~"pizza"]', '["amenity"="fast_food"]["cuisine"~"pizza"]'],
+  "Restaurante": ['["amenity"="restaurant"]'],
+  "Lanchonete / hamburgueria": ['["amenity"="fast_food"]'],
+  "Cafeteria": ['["amenity"="cafe"]'],
+  "Padaria / confeitaria": ['["shop"="bakery"]', '["shop"="pastry"]'],
+  "Sorveteria / açaí": ['["amenity"="ice_cream"]'],
+  "Dentista": ['["amenity"="dentist"]', '["healthcare"="dentist"]'],
+  "Clínica médica": ['["amenity"="clinic"]', '["amenity"="doctors"]'],
+  "Fisioterapia": ['["healthcare"="physiotherapist"]'],
+  "Academia": ['["leisure"="fitness_centre"]'],
+  "Pet shop / veterinário": ['["shop"="pet"]', '["amenity"="veterinary"]'],
+  "Oficina mecânica": ['["shop"="car_repair"]'],
+  "Auto peças": ['["shop"="car_parts"]'],
+  "Lava-rápido": ['["amenity"="car_wash"]'],
+  "Advocacia": ['["office"="lawyer"]'],
+  "Contabilidade": ['["office"="accountant"]'],
+  "Imobiliária": ['["office"="estate_agent"]'],
+  "Hotel / pousada": ['["tourism"="hotel"]', '["tourism"="guest_house"]'],
+  "Loja de roupas": ['["shop"="clothes"]'],
+  "Ótica": ['["shop"="optician"]'],
+  "Floricultura": ['["shop"="florist"]'],
+  "Material de construção": ['["shop"="hardware"]', '["shop"="doityourself"]'],
+  "Mercado / mercearia": ['["shop"="supermarket"]', '["shop"="convenience"]']
+};
+const NICHO_GRUPOS = {
+  "Alimentação": ["Pizzaria","Hamburgueria","Lanchonete","Restaurante","Restaurante japonês","Churrascaria","Marmitaria","Self-service","Padaria","Confeitaria","Doceria","Cafeteria","Sorveteria","Açaiteria","Pastelaria","Espetaria","Esfiharia","Food truck","Bar","Distribuidora de bebidas","Adega","Açougue","Hortifruti","Empório","Comida saudável"],
+  "Beleza e estética": ["Barbearia","Salão de beleza","Cabeleireiro","Manicure e pedicure","Estúdio de sobrancelha","Extensão de cílios","Clínica de estética","Depilação","Maquiadora","Estúdio de tatuagem","Piercing","Spa","Massoterapia","Bronzeamento"],
+  "Saúde": ["Dentista","Clínica odontológica","Clínica médica","Fisioterapia","Psicólogo","Nutricionista","Fonoaudiólogo","Pilates","Laboratório de análises","Clínica de vacinas","Ótica","Farmácia","Farmácia de manipulação","Quiropraxia","Acupuntura","Clínica de imagem"],
+  "Fitness e esporte": ["Academia","Crossfit","Estúdio de pilates","Escola de natação","Escola de lutas","Personal trainer","Escola de dança","Quadra society","Beach tennis","Loja de suplementos"],
+  "Pets": ["Pet shop","Clínica veterinária","Banho e tosa","Hotel para pets","Adestrador"],
+  "Automotivo": ["Oficina mecânica","Auto elétrica","Funilaria e pintura","Lava-rápido","Estética automotiva","Auto peças","Borracharia","Concessionária","Loja de carros usados","Moto peças","Oficina de motos","Autoescola","Guincho","Insulfilm","Som automotivo","Despachante"],
+  "Casa e construção": ["Material de construção","Loja de tintas","Vidraçaria","Serralheria","Marcenaria","Móveis planejados","Loja de móveis","Colchões","Eletricista","Encanador","Pintor","Pedreiro","Gesso e drywall","Marmoraria","Ar-condicionado","Energia solar","Arquiteto","Engenharia","Paisagismo","Piscinas","Dedetizadora","Chaveiro","Desentupidora","Limpeza de estofados"],
+  "Serviços profissionais": ["Advocacia","Contabilidade","Imobiliária","Corretor de imóveis","Corretora de seguros","Despachante","Consultoria","Agência de marketing","Gráfica","Fotógrafo","Assistência técnica de celular","Assistência técnica de informática","Conserto de eletrodomésticos","Costureira","Lavanderia","Sapateiro","Tradutor","Cartório"],
+  "Educação": ["Escola particular","Escola de idiomas","Curso preparatório","Reforço escolar","Escola de música","Creche","Curso profissionalizante","Escola de informática"],
+  "Comércio": ["Loja de roupas","Moda infantil","Moda praia","Loja de calçados","Joalheria","Relojoaria","Bijuterias","Loja de presentes","Papelaria","Livraria","Loja de cosméticos","Perfumaria","Loja de celulares","Loja de informática","Eletrônicos","Loja de brinquedos","Floricultura","Mercado","Mercearia","Atacadista","Loja de artigos esportivos","Loja de festas","Tabacaria","Loja agropecuária","Bicicletaria","Loja de produtos naturais"],
+  "Eventos": ["Buffet","Salão de festas","Decoração de festas","DJ","Banda","Cerimonialista","Aluguel de roupas","Vestido de noiva","Fotógrafo de casamento","Bolo e doces para festas","Aluguel de brinquedos"],
+  "Hospedagem e turismo": ["Hotel","Pousada","Motel","Agência de viagens","Chácara para eventos","Camping"],
+  "Outros": ["Igreja","Associação","Funerária","Transportadora","Mudanças","Coworking","Lotérica","Gráfica rápida","Estacionamento"]
+};
+let busca = { nicho: "Barbearia", cidade: "", soSemSite: true, soCidade: true, esconderCrm: true, gastas: 0, parcial: false, carregando: false, erro: "", res: null, sel: new Set() };
+
+function filtrosHTML() {
+  return `<div style="display:flex;gap:22px;flex-wrap:wrap">
+      <label class="check"><input type="checkbox" ${busca.soSemSite ? "checked" : ""} onchange="busca.soSemSite=this.checked;render()">Só empresas sem site</label>
+      <label class="check"><input type="checkbox" ${busca.esconderCrm ? "checked" : ""} onchange="busca.esconderCrm=this.checked;render()">Esconder quem já está no CRM</label>
+      <label class="check"><input type="checkbox" ${busca.soCidade ? "checked" : ""} onchange="busca.soCidade=this.checked;render()">Só desta cidade</label>
+    </div>`;
+}
+function vBuscar() {
+  let corpo = "";
+  if (busca.carregando) corpo = `<div class="loader"><div class="orbit-l"></div><span id="prog">Buscando ${esc(busca.nicho.toLowerCase())} em ${esc(busca.cidade)}...</span></div>`;
+  else if (busca.erro) corpo = `<p class="empty">${esc(busca.erro)}</p>`;
+  else if (busca.res) corpo = resultadosHTML();
+  return vBuscarTopo(corpo);
+}
+let ordemRes = "score";
+function listaVisivel() {
+  const ord = { score: (a, b) => pontuar(b) - pontuar(a), aval: (a, b) => (b.avaliacoes || 0) - (a.avaliacoes || 0), nome: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"), rel: () => 0 }[ordemRes];
+  return (busca.res || []).slice().sort(ord).filter(r => (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && (!busca.esconderCrm || !r.noCrm || r.addSessao));
+}
+function resultadosHTML() {
+  const lista = listaVisivel();
+  const novos = lista.filter(r => !r.noCrm);
+  const naSessao = busca.res.filter(r => r.addSessao).length;
+  return `<div class="res-head"><div><h2 style="margin:0">${lista.length} empresas</h2>
+      <p class="hint">${busca.res.length} encontradas · ${busca.res.filter(r => !r.site).length} sem site · ${busca.res.filter(r => r.noCrm).length} já no CRM${busca.gastas ? ` · ${busca.gastas} buscas da API` : ""}</p></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="hint" style="display:flex;gap:6px;align-items:center">Ordenar<select class="in" style="min-height:34px;width:auto;padding:4px 8px" onchange="ordemRes=this.value;render()">${[["score", "Melhor oportunidade"], ["aval", "Mais avaliações"], ["nome", "Nome"], ["rel", "Ordem do Google"]].map(([v, t]) => `<option value="${v}" ${ordemRes === v ? "selected" : ""}>${t}</option>`).join("")}</select></label><span class="hint" id="contAdd">${naSessao ? `${naSessao} adicionada${naSessao > 1 ? "s" : ""} agora` : ""}</span>
+      <button class="btn sm" id="addTodos" onclick="adicionarTodos()" ${novos.length ? "" : "disabled"}>Adicionar todas (${novos.length})</button></div></div>
+    ${busca.salvaEm && view === "buscar" ? `<div class="banner info"><span>Esta pesquisa já tinha sido feita em ${new Date(busca.salvaEm).toLocaleDateString("pt-BR")}. Abrir de novo não gastou nada.</span><span style="display:flex;gap:8px"><button class="btn sm" onclick="buscar(true)">Pesquisar de novo</button></span></div>` : ""}
+    ${busca.parcial ? `<div class="banner"><span>A busca parou no limite de ${db.config.limiteBusca || 40} buscas da API por pesquisa. Pode haver mais empresas. Aumente o limite em Configurações.</span></div>` : ""}
+    ${lista.length ? `<div class="res">${lista.map((r, i) => `<div class="ri ${r.noCrm && !r.addSessao ? "in-crm" : ""}" style="animation-delay:${Math.min(i, 15) * 25}ms" data-rid="${r.id}" onmouseenter="destacar('${r.id}')">
+        <div class="ri-info" role="button" tabindex="0" title="Abrir ficha" onclick="abrirResultado('${r.id}')" onkeydown="if(event.key==='Enter')abrirResultado('${r.id}')"><div class="name">${avatar(r.nome, busca.nicho)}${esc(r.nome)}${scoreHTML(r)}</div><div class="meta">${esc([r.endereco, r.telefone].filter(Boolean).join("  ·  ") || "Sem endereço ou telefone no mapa")}</div>
+          <div class="pills">${r.site ? `<span class="pill site">Tem site</span>` : `<span class="pill nosite">Sem site</span>`}${r.telefone ? "" : `<span class="pill">Sem telefone</span>`}${r.instagram ? `<span class="pill">Só rede social</span>` : ""}${r.nota ? `<span class="pill">★ ${r.nota} (${r.avaliacoes})</span>` : ""}${r.email ? `<span class="pill" style="background:var(--lav);color:var(--lav-ink)">Tem e-mail</span>` : ""}${r.noCrm && !r.addSessao ? `<span class="pill">Já no CRM</span>` : ""}${r.foraCidade ? `<span class="pill late">Outra cidade</span>` : ""}${pillsExtra(r)}</div></div>
+        <div class="acts" style="display:flex;gap:8px"><a class="btn sm ghost" target="_blank" rel="noopener" href="${r.maps || "https://www.google.com/search?q=" + encodeURIComponent(r.nome + " " + busca.cidade)}">${r.maps ? "Ver no Maps" : "Ver no Google"}</a>
+          ${r.noCrm && !r.addSessao ? "" : `<button class="btn sm add ${r.addSessao ? "on" : ""}" data-id="${r.id}" onclick="togAdd('${r.id}',this)">${r.addSessao ? "✓ Adicionado" : "+ Adicionar"}</button>`}</div>
+      </div>`).join("")}</div>` : `<p class="empty">${busca.res.length ? "Nenhuma empresa nova com esses filtros. Desmarque algum filtro para ver as outras." : "Nenhuma empresa encontrada. Tente outro nicho ou aumente a área."}</p>`}`;
+}
+
+/* ---- Área da busca e quantidade ---- */
+const QTDS = [[20, "20"], [40, "40"], [60, "60"], [100, "100"], [200, "200"], [0, "Máximo"]];
+const area = { modo: "cidade", centro: null, raioKm: 3, raioBairroKm: 1.2 };
+const qtdAtual = () => (db.config.qtd ?? 60);
+const geoCidade = c => (db.config.geo || {})[norm((c || "").split(",")[0])];
+const bairrosCidade = c => ((db.config.bairros || {})[norm((c || "").split(",")[0])]) || [];
+function bairrosSel() { return bairrosCidade(busca.cidade).filter(b => b.sel); }
+function estimativa() {
+  const fonte = db.config.fonte === "scraper" ? "scraper" : "places", q = qtdAtual(), lim = +db.config.limiteBusca || 40;
+  const nAreas = area.modo === "bairros" ? Math.max(1, bairrosSel().length) : 1;
+  if (fonte === "scraper") {
+    const min = Math.round((q ? q / 20 : 12) * 1.5 * (area.modo === "bairros" ? Math.max(1, nAreas * 0.6) : 1) + 2);
+    return `Grátis · cerca de ${min}–${min * 3} minutos`;
+  }
+  const base = q ? Math.min(lim, Math.ceil(q / 20) * (area.modo === "bairros" ? 1 : 1) + (area.modo === "bairros" ? nAreas - 1 : 0)) : lim;
+  const nb = q ? Math.min(lim, Math.max(base, Math.ceil(q / 20))) : lim;
+  return `Até ${nb} busca${nb > 1 ? "s" : ""} da API · restam ${Math.max(0, (+db.config.cotaGratis || 1000) - usoMes().n)} no mês`;
+}
+function areaHTML() {
+  const bs = bairrosCidade(busca.cidade), q = (busca.filtroBairro || "").trim();
+  const vis = bs.filter(b => !q || norm(b.nome).includes(norm(q)));
+  return `<div class="seg wide" role="radiogroup" aria-label="Área da busca">${[["cidade", "Cidade inteira"], ["raio", "Raio no mapa"], ["bairros", "Bairros"]].map(([m, t]) => `<button role="radio" aria-checked="${area.modo === m}" class="${area.modo === m ? "on" : ""}" onclick="mudarModo('${m}')">${t}</button>`).join("")}</div>
+    ${area.modo === "cidade" ? `<p class="hint area-hint">Busca na cidade toda. O tracejado no mapa mostra a área.</p>` : ""}
+    ${area.modo === "raio" ? `<div class="area-box">
+      <p class="hint">Clique no mapa para escolher o centro${area.centro ? "" : " (por enquanto: centro da cidade)"}.</p>
+      <label class="f">Raio <b id="raioTxt" style="color:var(--ink)">${fmtKm(area.raioKm)}</b><input type="range" min="0.5" max="20" step="0.5" value="${area.raioKm}" oninput="area.raioKm=+this.value;$('raioTxt').textContent=fmtKm(area.raioKm);desenharArea();atualizarEstimativa()"></label>
+      <button class="btn sm ghost" onclick="area.centro=null;desenharArea(true)">Voltar ao centro da cidade</button></div>` : ""}
+    ${area.modo === "bairros" ? `<div class="area-box">
+      ${!busca.cidade ? `<p class="hint">Digite a cidade primeiro.</p>` : `
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" onclick="carregarBairros()" id="btnBairros">${bs.length ? "Recarregar bairros" : "Carregar bairros da cidade"}</button>
+        <input class="in" style="flex:1;min-width:160px;min-height:34px" id="novoBairro" placeholder="Adicionar bairro pelo nome" onkeydown="if(event.key==='Enter')adicionarBairro()">
+        <button class="btn sm" onclick="adicionarBairro()">Adicionar</button>
+      </div>
+      ${bs.length ? `<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <input class="in" style="max-width:220px;min-height:34px" placeholder="Filtrar bairros" value="${esc(busca.filtroBairro || "")}" oninput="busca.filtroBairro=this.value;atualizarBairros()">
+        <button class="btn sm ghost" onclick="marcarBairros(true)">Marcar todos</button><button class="btn sm ghost" onclick="marcarBairros(false)">Desmarcar</button>
+        <span class="hint" id="nSel">${bairrosSel().length} de ${bs.length} marcados</span></div>
+      <div class="bairros" id="listaBairros">${vis.map(b => `<button class="chip ${b.sel ? "on" : ""}" onclick="togBairro('${esc(b.nome).replace(/'/g, "\\'")}')">${esc(b.nome)}</button>`).join("")}</div>
+      <label class="f" style="margin-top:10px">Raio de cada bairro <b id="raioBTxt" style="color:var(--ink)">${fmtKm(area.raioBairroKm)}</b><input type="range" min="0.4" max="3" step="0.1" value="${area.raioBairroKm}" oninput="area.raioBairroKm=+this.value;$('raioBTxt').textContent=fmtKm(area.raioBairroKm);desenharArea()"></label>
+      <p class="hint">Dica: clique nos pontos do mapa para marcar ou desmarcar bairros.</p>` : `<p class="hint" style="margin-top:10px">Carregue os bairros (grátis, pelo OpenStreetMap) ou adicione pelo nome.</p>`}`}
+    </div>` : ""}`;
+}
+function fmtKm(k) { return k < 1 ? `${Math.round(k * 1000)} m` : `${String(k).replace(".", ",")} km`; }
+function atualizarEstimativa() { const e = $("estim"); if (e) e.textContent = estimativa(); }
+function atualizarBairros() {
+  const el = $("listaBairros"); if (!el) return;
+  const q = norm(busca.filtroBairro || "");
+  el.innerHTML = bairrosCidade(busca.cidade).filter(b => !q || norm(b.nome).includes(q)).map(b => `<button class="chip ${b.sel ? "on" : ""}" onclick="togBairro('${esc(b.nome).replace(/'/g, "\\'")}')">${esc(b.nome)}</button>`).join("");
+  const n = $("nSel"); if (n) n.textContent = `${bairrosSel().length} de ${bairrosCidade(busca.cidade).length} marcados`;
+  desenharArea(); atualizarEstimativa();
+}
+function togBairro(nome) { const b = bairrosCidade(busca.cidade).find(x => x.nome === nome); if (b) { b.sel = !b.sel; salvar(); atualizarBairros(); } }
+function marcarBairros(v) { const q = norm(busca.filtroBairro || ""); bairrosCidade(busca.cidade).forEach(b => { if (!q || norm(b.nome).includes(q)) b.sel = v; }); salvar(); atualizarBairros(); }
+async function mudarModo(m) {
+  area.modo = m; lerCampos();
+  if (busca.cidade && !geoCidade(busca.cidade)) { try { await localizarCidade(busca.cidade); } catch (e) {} }
+  render();
+}
+function lerCampos() { const n = $("b_nicho"), c = $("b_cidade"); if (n) busca.nicho = n.value.trim(); if (c) busca.cidade = c.value.trim(); }
+
+function vBuscarTopo(corpo) {
+  const fonte = db.config.fonte === "scraper" ? "scraper" : "places";
+  const temKey = !!db.config.googleKey;
+  return `<div class="head"><div><h1>Buscar leads</h1><p class="sub">Escolha a fonte, a área e quantas empresas você quer.</p></div></div>
+  <div class="fonte" role="tablist" aria-label="Fonte da busca">
+    <button role="tab" aria-selected="${fonte === "places"}" class="${fonte === "places" ? "on" : ""}" onclick="lerCampos();db.config.fonte='places';salvar();render()">
+      <img src="https://www.gstatic.com/images/branding/product/2x/maps_48dp.png" alt="" width="34" height="34" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fonte-ico',textContent:'G'}))">
+      <span><b>Google Maps · Places API</b><small>Oficial · resultado na hora · cota de ${db.config.cotaGratis || 1000} por mês</small></span></button>
+    <button role="tab" aria-selected="${fonte === "scraper"}" class="${fonte === "scraper" ? "on" : ""}" onclick="lerCampos();db.config.fonte='scraper';salvar();render();pingScraper()">
+      <span class="fonte-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
+      <span><b>Google Maps Scraper</b><small>GitHub · grátis e sem limite · leva alguns minutos</small></span></button>
+  </div>
+  <div class="busca-grid">
+    <div class="panel busca-ctrl">
+      <div class="grid2">
+        <label class="f picker">Nicho<input class="in" id="b_nicho" autocomplete="off" value="${esc(busca.nicho)}" placeholder="barbearia, pizzaria..." onfocus="this.select();abrirNichos()" oninput="busca.nicho=this.value;abrirNichos()" onkeydown="teclaNicho(event)" onblur="setTimeout(fecharNichos,150)" role="combobox" aria-expanded="false" aria-controls="opts"><div class="opts" id="opts" role="listbox"></div></label>
+        <label class="f">Cidade<input class="in" id="b_cidade" autocomplete="off" placeholder="Fernandópolis, SP" value="${esc(busca.cidade)}" oninput="busca.cidade=this.value" onchange="irParaCidade()" onkeydown="if(event.key==='Enter'){irParaCidade()}"></label>
+      </div>
+      ${db.config.cidades.length ? `<div class="chips"><span>Recentes:</span>${db.config.cidades.map((c, i) => `<button class="chip" type="button" onclick="escolherCidade(${i});irParaCidade()">${esc(c)}</button>`).join("")}</div>` : ""}
+      <div class="bloco"><div class="bloco-t">Área da busca</div>${areaHTML()}</div>
+      <div class="bloco"><div class="bloco-t">Quantas empresas</div>
+        <div class="seg wide" role="radiogroup" aria-label="Quantidade">${QTDS.map(([v, t]) => `<button role="radio" aria-checked="${qtdAtual() === v}" class="${qtdAtual() === v ? "on" : ""}" onclick="db.config.qtd=${v};salvar();lerCampos();render()">${t}</button>`).join("")}</div>
+        ${fonte === "scraper" ? `<div style="margin-top:12px"><label class="check"><input type="checkbox" ${db.config.scraperEmail ? "checked" : ""} onchange="db.config.scraperEmail=this.checked;salvar();atualizarEstimativa()">Buscar e-mails nos sites (bem mais lento)</label></div>` : ""}
+      </div>
+      <div class="bloco"><div class="bloco-t">Mostrar</div>${filtrosHTML()}</div>
+      ${fonte === "places" && !temKey ? `<div class="banner" style="margin:16px 0 0"><span>Coloque a chave da Places API para buscar por aqui, ou use o scraper.</span><button class="btn sm" onclick="ir('config')">Colocar chave</button></div>` : ""}
+      ${fonte === "scraper" ? `<div style="margin-top:16px">${statusScraper()}</div>` : ""}
+      <div class="busca-acao">
+        <span class="hint" id="estim">${estimativa()}</span>
+        <div style="display:flex;gap:8px">${fonte === "scraper" ? `<a class="btn" href="${scraperBase()}" target="_blank" rel="noopener">Painel do scraper</a><button class="btn pri" onclick="pesquisarScraper()">${ICON.buscar}Pesquisar com scraper</button>`
+          : `<button class="btn pri" onclick="buscar()" ${busca.carregando || !temKey ? "disabled" : ""}>${ICON.buscar}Buscar no Google Maps</button>`}</div>
+      </div>
+    </div>
+    <div class="panel mapa-wrap"><div id="mapa" class="mapa" aria-label="Mapa da área da busca"></div>
+      <div class="mapa-leg"><span><i class="lg area"></i>Área da busca</span>${area.modo === "bairros" ? `<span><i class="lg bai"></i>Bairro marcado</span>` : ""}${busca.res ? `<span><i class="lg emp"></i>Empresa</span>` : ""}</div></div>
+  </div>
+  ${fonte === "scraper" ? scraperFila() : ""}
+  <div id="resultados">${corpo}</div>`;
+}
+
+/* ---- Mapa (Leaflet). Bases: Google Map Tiles API (com a sua chave), Esri e OpenStreetMap ---- */
+let googleTilesFalhou = false, trocaAuto = false;
+async function sessaoGoogle(tipo) {
+  const k = "gs_" + tipo, c = db.config[k];
+  if (c && c.exp > Date.now() + 3600e3 && c.key === db.config.googleKey) return c.s;
+  const r = await fetch(`https://tile.googleapis.com/v1/createSession?key=${encodeURIComponent(db.config.googleKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mapType: tipo, language: "pt-BR", region: "BR" }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.session) throw new Error(j.error?.message || String(r.status));
+  db.config[k] = { s: j.session, exp: Number(j.expiry) * 1000, key: db.config.googleKey }; salvar();
+  return j.session;
+}
+async function adicionarGoogle(BASES, controle, atual) {
+  try {
+    const [rua, sat] = await Promise.all([sessaoGoogle("roadmap"), sessaoGoogle("satellite")]);
+    if (!mapa || !mapa.hasLayer(BASES[atual])) return;
+    const url = s => `https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${s}&key=${encodeURIComponent(db.config.googleKey)}`;
+    const g = L.tileLayer(url(rua), { maxZoom: 21, attribution: "Map data &copy; Google" });
+    const gs = L.tileLayer(url(sat), { maxZoom: 21, attribution: "Imagery &copy; Google" });
+    controle.addBaseLayer(g, "Google Maps"); controle.addBaseLayer(gs, "Google Satélite");
+    BASES["Google Maps"] = g; BASES["Google Satélite"] = gs;
+    const quer = db.config.mapaEscolha || "Google Maps";
+    if (BASES[quer] && quer !== atual) { trocaAuto = true; mapa.eachLayer(l => { if (l instanceof L.TileLayer) mapa.removeLayer(l); }); BASES[quer].addTo(mapa); trocaAuto = false; }
+  } catch (e) {
+    googleTilesFalhou = true;
+    if (!db.config.avisoTiles) { db.config.avisoTiles = true; salvar(); toast("Para usar o mapa do Google, ative a Map Tiles API no Google Cloud. Por enquanto uso o mapa grátis"); }
+  }
+}
+let mapa = null, camArea = null, camRes = null, marcadores = {}, mapaVista = null;
+function montarMapa() {
+  const el = $("mapa"); if (!el) return;
+  if (typeof L === "undefined") { el.innerHTML = `<p class="empty" style="margin:20px">O mapa precisa de internet para carregar.</p>`; return; }
+  if (mapa) { try { mapa.remove(); } catch (e) {} }
+  mapa = L.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: true });
+  // mapas base gratuitos, sem chave. Se um falhar, troca sozinho pro próximo.
+  const BASES = {
+    "Ruas": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles &copy; Esri" }),
+    "OpenStreetMap": L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxZoom: 19, subdomains: "abc", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
+    "Satélite": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles &copy; Esri" })
+  };
+  const ordem = ["Ruas", "OpenStreetMap"];
+  let atual = BASES[db.config.mapaEscolha] ? db.config.mapaEscolha : "Ruas";
+  BASES[atual].addTo(mapa);
+  const controle = L.control.layers(BASES, null, { position: "topright" }).addTo(mapa);
+  // só guarda a escolha quando VOCÊ clica no seletor de mapas
+  controle.getContainer().addEventListener("change", e => { const lbl = e.target.closest("label"); const nome = lbl && lbl.textContent.trim(); if (nome) { db.config.mapaEscolha = nome; salvar(); } });
+  if (db.config.googleKey && !googleTilesFalhou) adicionarGoogle(BASES, controle, atual);
+  
+  Object.entries(BASES).forEach(([nome, camada]) => {
+    let erros = 0;
+    camada.on("tileerror", () => {
+      if (++erros !== 6 || !mapa.hasLayer(camada)) return;
+      const prox = ordem.find(n => n !== nome && BASES[n]);
+      if (prox) { trocaAuto = true; mapa.removeLayer(camada); BASES[prox].addTo(mapa); trocaAuto = false; toast(`O mapa "${nome}" não carregou. Troquei para "${prox}"`); }
+    });
+  });
+  camArea = L.layerGroup().addTo(mapa); camRes = L.layerGroup().addTo(mapa);
+  const g = geoCidade(busca.cidade);
+  if (mapaVista && mapaVista.cidade === norm(busca.cidade)) mapa.setView(mapaVista.c, mapaVista.z);
+  else if (g) mapa.fitBounds([[g.vp.low.latitude, g.vp.low.longitude], [g.vp.high.latitude, g.vp.high.longitude]], { padding: [16, 16] });
+  else mapa.setView([-20.28, -50.25], 6);
+  mapa.on("moveend", () => { mapaVista = { cidade: norm(busca.cidade), c: mapa.getCenter(), z: mapa.getZoom() }; });
+  mapa.on("click", e => { if (view === "buscar" && area.modo === "raio") { area.centro = { lat: e.latlng.lat, lng: e.latlng.lng }; desenharArea(); } });
+  desenharArea(); desenharResultados();
+  setTimeout(() => mapa && mapa.invalidateSize(), 60);
+}
+function desenharArea(enquadrar) {
+  if (!mapa || !camArea) return; camArea.clearLayers();
+  const g = geoCidade(busca.cidade);
+  const azul = { color: "#6366f1", weight: 2, fillColor: "#a5b4fc", fillOpacity: .12 };
+  if (view !== "buscar") return;
+  if (area.modo === "cidade" && g) L.rectangle([[g.vp.low.latitude, g.vp.low.longitude], [g.vp.high.latitude, g.vp.high.longitude]], { ...azul, dashArray: "6 6", fillOpacity: .05 }).addTo(camArea);
+  if (area.modo === "raio") {
+    const c = area.centro || (g && g.centro); if (!c) return;
+    const circ = L.circle([c.lat, c.lng], { ...azul, radius: area.raioKm * 1000 }).addTo(camArea);
+    const pino = L.marker([c.lat, c.lng], { draggable: true, title: "Arraste para mudar o centro", icon: L.divIcon({ className: "pino", html: "<i></i>", iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(camArea);
+    pino.on("drag", e => { circ.setLatLng(e.latlng); }).on("dragend", e => { area.centro = { lat: e.target.getLatLng().lat, lng: e.target.getLatLng().lng }; });
+    if (enquadrar) mapa.fitBounds(circ.getBounds(), { padding: [20, 20] });
+  }
+  if (area.modo === "bairros") bairrosCidade(busca.cidade).forEach(b => {
+    if (b.sel) L.circle([b.lat, b.lng], { color: "#16a34a", weight: 1.5, fillColor: "#86efac", fillOpacity: .25, radius: area.raioBairroKm * 1000 }).addTo(camArea);
+    L.circleMarker([b.lat, b.lng], { radius: b.sel ? 6 : 4, color: b.sel ? "#15803d" : "#64748b", weight: 1.5, fillColor: b.sel ? "#22c55e" : "#ffffff", fillOpacity: 1 })
+      .bindTooltip(b.nome, { direction: "top" }).on("click", () => togBairro(b.nome)).addTo(camArea);
+  });
+}
+function desenharResultados() {
+  if (!mapa || !camRes) return; camRes.clearLayers(); marcadores = {};
+  const lista = busca.res ? listaVisivel().filter(r => r.lat != null) : [];
+  lista.forEach(r => {
+    const m = L.circleMarker([r.lat, r.lng], { radius: 6, color: "#0f172a", weight: 1.5, fillColor: r.site ? "#cbd5e1" : "#6366f1", fillOpacity: .95 })
+      .bindPopup(`<b>${esc(r.nome)}</b><br>${esc(r.telefone || "Sem telefone")}<br><button class="btn sm" style="margin-top:8px" onclick="abrirResultado('${r.id}')">Abrir ficha</button>`).addTo(camRes);
+    marcadores[r.id] = m;
+  });
+  if (lista.length && view === "salvas") mapa.fitBounds(L.latLngBounds(lista.map(r => [r.lat, r.lng])), { padding: [24, 24], maxZoom: 15 });
+}
+function destacar(id) { const m = marcadores[id]; if (!m) return; Object.values(marcadores).forEach(x => x.setStyle({ radius: 6, weight: 1.5 })); m.setStyle({ radius: 10, weight: 3 }); m.bringToFront(); }
+async function irParaCidade() {
+  lerCampos(); if (!busca.cidade) return;
+  try { const g = await localizarCidade(busca.cidade); if (mapa && g) { mapaVista = null; mapa.fitBounds([[g.vp.low.latitude, g.vp.low.longitude], [g.vp.high.latitude, g.vp.high.longitude]], { padding: [16, 16] }); desenharArea(); } }
+  catch (e) { toast(e.message || "Cidade não encontrada"); }
+  if (area.modo === "bairros") render();
+}
+
+let nichoAtivo = -1;
+function nichosFiltrados() {
+  const q = norm($("b_nicho").value);
+  const out = [];
+  for (const [g, lista] of Object.entries(NICHO_GRUPOS)) {
+    const f = lista.filter(n => !q || norm(n).includes(q) || norm(g).includes(q));
+    if (f.length) out.push([g, f]);
+  }
+  return out;
+}
+function abrirNichos() {
+  const box = $("opts"); if (!box) return;
+  const grupos = nichosFiltrados(), q = $("b_nicho").value.trim();
+  let k = 0;
+  const marcar = n => { if (!q) return esc(n); const i = norm(n).indexOf(norm(q)); return i < 0 ? esc(n) : esc(n.slice(0, i)) + "<mark>" + esc(n.slice(i, i + q.length)) + "</mark>" + esc(n.slice(i + q.length)); };
+  box.innerHTML = grupos.length ? grupos.map(([g, l]) => `<div class="grp">${esc(g)}</div>` + l.map(n => `<button type="button" class="opt" role="option" data-i="${k++}" data-v="${esc(n)}" onmousedown="event.preventDefault();escolherNicho(this.dataset.v)">${marcar(n)}</button>`).join("")).join("")
+    : `<div class="grp">Nenhum da lista. Pode buscar assim mesmo: "${esc(q)}"</div>`;
+  nichoAtivo = -1; box.classList.add("on"); $("b_nicho").setAttribute("aria-expanded", "true");
+}
+function fecharNichos() { const b = $("opts"); if (b) b.classList.remove("on"); const i = $("b_nicho"); if (i) i.setAttribute("aria-expanded", "false"); }
+function escolherNicho(v) { busca.nicho = v; $("b_nicho").value = v; fecharNichos(); $("b_cidade").focus(); }
+function teclaNicho(e) {
+  const ops = [...document.querySelectorAll("#opts .opt")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); if (!$("opts").classList.contains("on")) abrirNichos();
+    nichoAtivo = Math.max(0, Math.min(ops.length - 1, nichoAtivo + (e.key === "ArrowDown" ? 1 : -1)));
+    ops.forEach((o, i) => o.classList.toggle("act", i === nichoAtivo)); ops[nichoAtivo]?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter") { e.preventDefault(); if (nichoAtivo >= 0 && ops[nichoAtivo]) escolherNicho(ops[nichoAtivo].dataset.v); else { fecharNichos(); $("b_cidade").focus(); } }
+  else if (e.key === "Escape") fecharNichos();
+}
+function escolherCidade(i) { busca.cidade = db.config.cidades[i]; $("b_cidade").value = busca.cidade; $("b_cidade").focus(); }
+function lembrarCidade(c) { db.config.cidades = [c, ...db.config.cidades.filter(x => norm(x) !== norm(c))].slice(0, 6); salvar(); }
+function togSel(id, on) { on ? busca.sel.add(id) : busca.sel.delete(id); render(); }
+function selTodos() {
+  const disp = busca.res.filter(r => (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && !r.noCrm);
+  if (busca.sel.size === disp.length) busca.sel.clear(); else disp.forEach(r => busca.sel.add(r.id));
+  render();
+}
+const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+
+const SOCIAL = /instagram\.com|facebook\.com|fb\.com|linktr\.ee|wa\.me|whatsapp\.com|tiktok\.com|ifood\.com|bio\.link|beacons\.ai/i;
+const SINONIMOS = {
+  "otica": ["ótica", "óculos", "óptica"], "barbearia": ["barbearia", "barber shop"], "salao de beleza": ["salão de beleza", "cabeleireiro"],
+  "cabeleireiro": ["cabeleireiro", "salão de beleza"], "hamburgueria": ["hamburgueria", "hambúrguer"], "lanchonete": ["lanchonete", "lanches"],
+  "acaiteria": ["açaí", "açaiteria"], "sorveteria": ["sorveteria", "sorvete"], "dentista": ["dentista", "clínica odontológica"],
+  "clinica odontologica": ["clínica odontológica", "dentista"], "academia": ["academia", "academia de musculação"], "pet shop": ["pet shop", "banho e tosa"],
+  "clinica veterinaria": ["clínica veterinária", "veterinário"], "oficina mecanica": ["oficina mecânica", "mecânica automotiva"], "lava-rapido": ["lava-rápido", "lava jato"],
+  "estetica automotiva": ["estética automotiva", "polimento automotivo"], "auto pecas": ["auto peças", "autopeças"], "advocacia": ["advogado", "escritório de advocacia"],
+  "contabilidade": ["contabilidade", "escritório contábil"], "imobiliaria": ["imobiliária", "corretor de imóveis"], "loja de roupas": ["loja de roupas", "boutique"],
+  "pizzaria": ["pizzaria", "pizza delivery"], "restaurante": ["restaurante", "self-service"], "padaria": ["padaria", "panificadora"], "estudio de tatuagem": ["estúdio de tatuagem", "tatuador"],
+  "manicure e pedicure": ["manicure", "esmalteria"], "clinica de estetica": ["clínica de estética", "estética facial"], "material de construcao": ["material de construção", "depósito de materiais"],
+  "loja de moveis": ["loja de móveis", "móveis"], "fisioterapia": ["fisioterapia", "fisioterapeuta"], "psicologo": ["psicólogo", "psicologia"], "nutricionista": ["nutricionista", "nutrição"]
+};
+const API = "https://places.googleapis.com/v1/places:searchText";
+const CAMPOS = "places.id,places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating,places.userRatingCount,places.googleMapsUri,places.businessStatus,nextPageToken";
+function mesAtual() { return hoje().slice(0, 7); }
+function usoMes() { const m = mesAtual(); if (!db.config.uso || db.config.uso.mes !== m) { if (db.config.uso) { db.config.usoHist = [...(db.config.usoHist || []), db.config.uso].slice(-12); } db.config.uso = { mes: m, n: 0 }; } return db.config.uso; }
+function contarUso() { usoMes().n++; }
+function usoCard(compacto) {
+  const u = usoMes().n, cota = +db.config.cotaGratis || 1000, preco = +db.config.precoMil || 35, lim = +db.config.limiteBusca || 40;
+  const resta = Math.max(0, cota - u), pct = Math.min(100, u / cota * 100), extra = Math.max(0, u - cota), custo = extra * preco / 1000;
+  const prox = new Date(); prox.setMonth(prox.getMonth() + 1, 1);
+  const cor = pct >= 100 ? "var(--red-ink)" : pct >= 80 ? "#f59e0b" : "#6366f1";
+  const log = (db.usoLog || []).filter(x => x.t.slice(0, 7) === mesAtual()).slice(-8).reverse();
+  return `<div class="panel uso">
+    <div class="uso-top"><div><h2 style="margin-bottom:4px">Consumo da API do Google</h2><p class="hint">Conta as buscas feitas por este MapLead. Zera em ${prox.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}.</p></div>
+      <div class="uso-num"><b>${resta}</b><span>restantes de ${cota} grátis</span></div></div>
+    <div class="uso-bar"><i style="width:${pct}%;background:${cor}"></i></div>
+    <div class="uso-stats">
+      <span><b>${u}</b> usadas este mês</span>
+      <span>≈ <b>${Math.floor(resta / 3)}</b> buscas de 60</span>
+      <span>≈ <b>${Math.floor(resta / lim)}</b> buscas completas grandes</span>
+      ${extra ? `<span style="color:var(--red-ink)"><b>${extra}</b> acima do grátis ≈ US$ ${custo.toFixed(2)}</span>` : ""}
+    </div>
+    ${!compacto && log.length ? `<div class="sep"></div><h2 style="font-size:15px">Últimas buscas</h2><div class="uso-log">${log.map(x => `<div><span>${new Date(x.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span><span>${esc(x.nicho)} em ${esc(x.cidade)} · ${x.tipo}</span><b>${x.n} busca${x.n > 1 ? "s" : ""} · ${x.achadas} empresas</b></div>`).join("")}</div>` : ""}
+  </div>`;
+}
+function ajustarUso() {
+  const v = prompt("Quantas buscas o painel do Google mostra neste mês? (Google Cloud > APIs e serviços > Places API (New) > Métricas)", usoMes().n);
+  if (v === null) return; const n = parseInt(v); if (isNaN(n) || n < 0) return toast("Número inválido");
+  usoMes().n = n; salvar(); render(); toast("Contador ajustado");
+}
+async function google(body, campos, conta = true) {
+  if (conta) contarUso();
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "X-Goog-Api-Key": db.config.googleKey, "X-Goog-FieldMask": campos }, body: JSON.stringify({ languageCode: "pt-BR", regionCode: "BR", ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j.error?.message || "";
+    if (/not been used|disabled|SERVICE_DISABLED/i.test(m)) throw new Error("A Places API (New) não está ativada no seu projeto do Google Cloud. Ative em APIs e serviços > Biblioteca > Places API (New).");
+    if (/API key not valid|API_KEY_INVALID/i.test(m)) throw new Error("Chave do Google inválida. Confira em Configurações.");
+    if (/billing/i.test(m)) throw new Error("O faturamento não está ativado no seu projeto do Google Cloud.");
+    if (/quota|RESOURCE_EXHAUSTED/i.test(m)) throw new Error("Limite de buscas do Google atingido por hoje. Tente amanhã ou aumente a cota no Google Cloud.");
+    if (/referer|blocked|PERMISSION_DENIED/i.test(m)) throw new Error("A chave está bloqueando este uso. Em Credenciais, deixe a restrição de aplicativo como 'Nenhuma' e a de API só com Places API (New).");
+    throw new Error("Erro do Google: " + (m || r.status));
+  }
+  return j;
+}
+function progresso(txt) { const el = $("prog"); if (el) el.textContent = txt; }
+/* ---- Geografia: cidade, bairros, distâncias ---- */
+const distKm = (a, b) => { const R = 6371, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lng - a.lng) * Math.PI / 180, x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const retAoRedor = (c, km) => { const dLa = km / 111.32, dLo = km / (111.32 * Math.cos(c.lat * Math.PI / 180)); return { low: { latitude: c.lat - dLa, longitude: c.lng - dLo }, high: { latitude: c.lat + dLa, longitude: c.lng + dLo } }; };
+async function localizarCidade(cidade) {
+  const ck = norm(cidade.split(",")[0]);
+  db.config.geo = db.config.geo || {};
+  if (db.config.geo[ck]) return db.config.geo[ck];
+  let g = null;
+  try {
+    const r = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&featuretype=city&q=${encodeURIComponent(cidade)}`)).json();
+    const x = r[0] || (await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(cidade)}`)).json())[0];
+    if (x) { const [s, n, w, e] = x.boundingbox.map(Number); g = { centro: { lat: +x.lat, lng: +x.lon }, vp: { low: { latitude: s, longitude: w }, high: { latitude: n, longitude: e } } }; }
+  } catch (e) {}
+  if (!g && db.config.googleKey) {
+    const c = await google({ textQuery: cidade, includedType: "locality", pageSize: 1 }, "places.viewport,places.location", false);
+    const p = c.places?.[0];
+    if (p?.viewport) g = { centro: { lat: p.location.latitude, lng: p.location.longitude }, vp: p.viewport };
+  }
+  if (!g) throw new Error("Não encontrei essa cidade. Escreva com o estado, ex: Fernandópolis, SP.");
+  db.config.geo[ck] = g; salvar(); return g;
+}
+async function carregarBairros() {
+  lerCampos(); if (!busca.cidade) return toast("Digite a cidade");
+  const bt = $("btnBairros"); if (bt) { bt.disabled = true; bt.textContent = "Carregando..."; }
+  try {
+    const g = await localizarCidade(busca.cidade);
+    const bb = `(${g.vp.low.latitude},${g.vp.low.longitude},${g.vp.high.latitude},${g.vp.high.longitude})`;
+    const q = `[out:json][timeout:25];(nwr["place"~"^(suburb|neighbourhood|quarter)$"]${bb};);out center tags 400;`;
+    let data = null;
+    for (const url of ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+      try { const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } }); if (!r.ok) continue; const j = await r.json(); if (j.remark && /error/i.test(j.remark)) continue; data = j; break; } catch (e) {}
+    }
+    if (!data) throw new Error("Os servidores de mapa grátis estão ocupados. Tente de novo em 1 minuto, ou adicione os bairros pelo nome.");
+    const ck = norm(busca.cidade.split(",")[0]); db.config.bairros = db.config.bairros || {};
+    const antes = new Map((db.config.bairros[ck] || []).map(b => [norm(b.nome), b]));
+    const vistos = new Map();
+    data.elements.filter(e => e.tags?.name).forEach(e => {
+      const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon; if (lat == null) return;
+      const k = norm(e.tags.name); if (!vistos.has(k)) vistos.set(k, { nome: e.tags.name, lat, lng, sel: antes.get(k)?.sel || false });
+    });
+    antes.forEach((b, k) => { if (!vistos.has(k) && b.manual) vistos.set(k, b); });
+    db.config.bairros[ck] = [...vistos.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    salvar();
+    toast(vistos.size ? `${vistos.size} bairros carregados` : "O mapa não tem bairros dessa cidade. Adicione pelo nome.");
+  } catch (e) { toast(e.message || "Não consegui carregar os bairros"); }
+  render();
+}
+async function adicionarBairro() {
+  lerCampos(); const nome = ($("novoBairro")?.value || "").trim(); if (!nome || !busca.cidade) return;
+  try {
+    const r = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(nome + ", " + busca.cidade)}`)).json();
+    if (!r[0]) return toast("Não achei esse bairro no mapa. Confira o nome");
+    const ck = norm(busca.cidade.split(",")[0]); db.config.bairros = db.config.bairros || {};
+    const l = db.config.bairros[ck] = db.config.bairros[ck] || [];
+    const ex = l.find(b => norm(b.nome) === norm(nome));
+    if (ex) ex.sel = true; else l.push({ nome, lat: +r[0].lat, lng: +r[0].lon, sel: true, manual: true });
+    l.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")); salvar(); render(); toast(`${nome} adicionado`);
+  } catch (e) { toast("Não consegui localizar o bairro agora"); }
+}
+function areasDaBusca(g) {
+  if (area.modo === "raio") { const c = area.centro || g.centro; return [{ ...retAoRedor(c, area.raioKm), filtro: [{ ...c, r: area.raioKm }], nome: "raio" }]; }
+  if (area.modo === "bairros") return bairrosSel().map(b => ({ ...retAoRedor(b, area.raioBairroKm), filtro: [{ lat: b.lat, lng: b.lng, r: area.raioBairroKm }], nome: b.nome }));
+  return [{ low: g.vp.low, high: g.vp.high, nome: "cidade" }];
+}
+function assinatura() {
+  const q = qtdAtual();
+  if (area.modo === "raio") { const c = area.centro || geoCidade(busca.cidade)?.centro || {}; return `raio|${q}|${(+c.lat).toFixed(3)},${(+c.lng).toFixed(3)}|${area.raioKm}`; }
+  if (area.modo === "bairros") return `bairros|${q}|${area.raioBairroKm}|${bairrosSel().map(b => norm(b.nome)).sort().join(",")}`;
+  return `cidade|${q}`;
+}
+const CAMPOS_LOC = CAMPOS.replace(",nextPageToken", ",places.location,places.regularOpeningHours,nextPageToken");
+async function buscarPlaces(termos, areas, alvo, limite) {
+  const vistos = new Map(); let gastas = 0, parcial = false;
+  const falta = () => vistos.size < alvo;
+  const passa = (p, a) => { if (!a.filtro) return true; const ll = { lat: p.location?.latitude, lng: p.location?.longitude }; return ll.lat != null && a.filtro.some(f => distKm(f, ll) <= f.r); };
+  const add = (ps, a) => (ps || []).forEach(p => { if (p.businessStatus !== "CLOSED_PERMANENTLY" && !vistos.has(p.id) && passa(p, a) && falta()) vistos.set(p.id, p); });
+  const porArea = Number.isFinite(alvo) ? Math.ceil(alvo / areas.length) : Infinity;
+  const fila = areas.map(a => ({ ...a, nivel: 0 }));
+  while (fila.length && falta()) {
+    if (gastas >= limite) { parcial = true; break; }
+    const a = fila.shift(), rect = { rectangle: { low: a.low, high: a.high } }, ini = vistos.size;
+    let token = "", pg = 0, ultima = 0;
+    do {
+      progresso(`Buscando "${termos[0]}"${a.nome && !["cidade", "raio"].includes(a.nome) ? ` em ${a.nome}` : ""}... ${vistos.size} empresas (${gastas} buscas da API)`);
+      const j = await google({ textQuery: termos[0], pageSize: 20, locationRestriction: rect, ...(token ? { pageToken: token } : {}) }, CAMPOS_LOC);
+      gastas++; pg++; ultima = (j.places || []).length; add(j.places, a); token = j.nextPageToken;
+    } while (token && pg < 3 && gastas < limite && falta() && (vistos.size - ini) < porArea);
+    if (pg >= 3 && ultima >= 20 && a.nivel < 3 && falta()) {
+      const mLat = (a.low.latitude + a.high.latitude) / 2, mLng = (a.low.longitude + a.high.longitude) / 2;
+      [[a.low.latitude, mLat], [mLat, a.high.latitude]].forEach(([la1, la2]) => [[a.low.longitude, mLng], [mLng, a.high.longitude]].forEach(([lo1, lo2]) =>
+        fila.push({ ...a, low: { latitude: la1, longitude: lo1 }, high: { latitude: la2, longitude: lo2 }, nivel: a.nivel + 1 })));
+    }
+  }
+  for (const termo of termos.slice(1)) {
+    for (const a of areas) {
+      if (!falta()) break;
+      if (gastas >= limite) { parcial = true; break; }
+      progresso(`Buscando "${termo}"... ${vistos.size} empresas (${gastas} buscas da API)`);
+      const j = await google({ textQuery: termo, pageSize: 20, locationRestriction: { rectangle: { low: a.low, high: a.high } } }, CAMPOS_LOC);
+      gastas++; add(j.places, a);
+    }
+  }
+  return { lista: [...vistos.values()], gastas, parcial };
+}
+
+/* ---- Buscas salvas (IndexedDB: aguenta muito mais que o localStorage) ---- */
+const cache = {
+  _db: null,
+  open() { return this._db || (this._db = new Promise((ok, err) => { const r = indexedDB.open("maplead_buscas", 1); r.onupgradeneeded = () => r.result.createObjectStore("buscas", { keyPath: "k" }); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); })); },
+  async tx(modo, fn) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction("buscas", modo), st = t.objectStore("buscas"), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => err(t.error); }); },
+  get(k) { return this.tx("readonly", st => st.get(k)); },
+  set(v) { return this.tx("readwrite", st => st.put(v)); },
+  del(k) { return this.tx("readwrite", st => st.delete(k)); },
+  all() { return this.tx("readonly", st => st.getAll()); }
+};
+const chaveBusca = (nicho, cidade) => norm(nicho.split(" / ")[0]) + "|" + norm(cidade.split(",")[0]);
+let salvas = [];
+async function carregarSalvas() { try { salvas = (await cache.all()).sort((a, b) => b.t.localeCompare(a.t)); } catch (e) { salvas = []; } if (view === "salvas" && !salvaAberta) render(); }
+function marcarCrm(lista) {
+  const ids = new Set(db.leads.flatMap(l => [l.osm, norm(l.empresa)]).filter(Boolean));
+  return lista.map(r => ({ ...r, noCrm: ids.has(r.id) || ids.has(norm(r.nome)), addSessao: null }));
+}
+async function abrirSalva(k, naAba) {
+  const c = await cache.get(k); if (!c) return toast("Busca salva não encontrada");
+  Object.assign(busca, { nicho: c.nicho, cidade: c.cidade, res: marcarCrm(c.res), erro: "", carregando: false, gastas: 0, parcial: c.parcial, salvaEm: c.t, salvaTipo: c.tipo });
+  if (naAba) { salvaAberta = k; view = "salvas"; } else salvaAberta = null;
+  render(); scrollTo({ top: 0 });
+}
+async function apagarSalva(k) { await cache.del(k); await carregarSalvas(); render(); toast("Busca salva apagada"); }
+/* ---- Scraper local (gosom/google-maps-scraper) ----
+   Scraper: http://localhost:8080 · Ponte com CORS (ponte-maplead.ps1): http://localhost:8081
+   Com a ponte: o MapLead cria a pesquisa, acompanha e importa sozinho.
+   Sem a ponte: manda a pesquisa direto pro scraper e você importa o CSV. */
+let scraperModo = null; // null verificando · "auto" · "manual" · "off"
+const scraperBase = () => (db.config.scraperUrl || "http://localhost:8080").replace(/\/$/, "");
+const ponteBase = () => (db.config.ponteUrl || "http://localhost:8081").replace(/\/$/, "");
+async function pingScraper() {
+  try { const r = await fetch(ponteBase() + "/api/v1/jobs", { cache: "no-store" }); if (r.ok) { scraperModo = "auto"; } else throw 0; }
+  catch (e) {
+    try { await fetch(scraperBase() + "/api/v1/jobs", { mode: "no-cors", cache: "no-store" }); scraperModo = "manual"; }
+    catch (e2) { scraperModo = "off"; }
+  }
+  const el = $("scrStatus"); if (el) el.outerHTML = statusScraper();
+  if (scraperModo === "auto") acompanharJobs();
+}
+function statusScraper() {
+  const t = { null: ["#cbd5e1", "Verificando o scraper..."], auto: ["#22c55e", "Scraper ligado. Os resultados entram sozinhos"], manual: ["#f59e0b", "Scraper ligado, mas a ponte está fechada. Você vai precisar importar o CSV"], off: ["#f43f5e", "Scraper desligado. Abra o atalho Iniciar scraper"] }[scraperModo];
+  return `<span id="scrStatus" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)"><i style="width:9px;height:9px;border-radius:50%;background:${t[0]};flex-shrink:0"></i>${t[1]} <button class="btn sm ghost" style="min-height:26px;padding:0 8px" onclick="scraperModo=null;pingScraper()">Verificar</button></span>`;
+}
+function scraperOpcoes() { return ""; }
+
+const NOME_ST = { pending: "Na fila", working: "Pesquisando...", ok: "Pronto", failed: "Falhou", importado: "Importado", enviado: "Enviado (importe o CSV)" };
+function scraperFila() {
+  const jobs = (db.config.scraperJobs || []).slice(-8).reverse();
+  return `<div class="panel" style="margin-top:22px" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="event.preventDefault();this.classList.remove('drop');importarCsv(event.dataTransfer.files[0])">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Pesquisas no scraper <span class="n">${jobs.length}</span></h2>
+      <span><button class="btn sm" onclick="$('csvIn').click()">Importar CSV</button><input id="csvIn" type="file" accept=".csv,text/csv" style="display:none" onchange="importarCsv(this.files[0]);this.value=''"></span></div>
+    ${jobs.length ? `<div class="uso-log" style="margin-top:14px">${jobs.map(j => `<div style="grid-template-columns:1fr auto auto;align-items:center"><span style="color:var(--ink)"><b>${esc(j.nicho)}</b> em ${esc(j.cidade.split(",")[0])}</span>
+      <span class="hint">${new Date(j.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${j.qtd != null ? ` · ${j.qtd} empresas` : ""}</span>
+      ${j.status === "importado" ? `<button class="btn sm" onclick="abrirSalva('${esc(chaveBusca(j.nicho, j.cidade))}',true)">Abrir</button>` : `<span class="st ${j.status === "failed" ? "st-perdido" : j.status === "ok" ? "st-fechado" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span>`}</div>`).join("")}</div>`
+      : `<p class="hint" style="margin-top:10px">Nenhuma pesquisa ainda. Se baixar um CSV pelo painel do scraper, arraste aqui.</p>`}
+  </div>`;
+}
+async function pesquisarScraper() {
+  lerCampos();
+  const nicho = busca.nicho, cidade = busca.cidade;
+  if (!nicho || !cidade) return toast("Preencha nicho e cidade");
+  let g; try { g = await localizarCidade(cidade); } catch (e) { return toast(e.message); }
+  if (area.modo === "bairros" && !bairrosSel().length) return toast("Marque pelo menos um bairro");
+  if (scraperModo === null) await pingScraper();
+  if (scraperModo === "off") { render(); return toast("O scraper está desligado. Abra o atalho Iniciar scraper"); }
+  const termos = SINONIMOS[norm(nicho)] || [nicho];
+  const q = qtdAtual();
+  const depth = { 20: 2, 40: 4, 60: 6, 100: 10, 200: 18, 0: 25 }[q] || 6;
+  const body = { Name: `${nicho} em ${cidade}`, lang: "pt", depth, email: !!db.config.scraperEmail, max_time: Math.min(90, 10 + depth * 3) * 60 * 1e9 };
+  const job = { nicho: nicho.split(" / ")[0], cidade, t: new Date().toISOString(), status: "pending", alvo: q, modo: area.modo };
+  if (area.modo === "raio") {
+    const c = area.centro || g.centro;
+    Object.assign(body, { keywords: termos, lat: String(c.lat), lon: String(c.lng), zoom: area.raioKm <= 1 ? 16 : area.raioKm <= 2 ? 15 : area.raioKm <= 4 ? 14 : area.raioKm <= 8 ? 13 : 12, Name: `${nicho} num raio de ${fmtKm(area.raioKm)} em ${cidade}` });
+    job.filtro = [{ ...c, r: area.raioKm }];
+  } else if (area.modo === "bairros") {
+    const bs = bairrosSel(), ts = q === 0 ? termos : [termos[0]];
+    body.keywords = bs.flatMap(b => ts.map(t => `${t} em ${b.nome}, ${cidade}`));
+    body.Name = `${nicho} em ${bs.length} bairro${bs.length > 1 ? "s" : ""} de ${cidade}`;
+    job.filtro = bs.map(b => ({ lat: b.lat, lng: b.lng, r: area.raioBairroKm }));
+  } else {
+    body.keywords = termos.map(t => `${t} em ${cidade}`);
+  }
+  try {
+    if (scraperModo === "auto") {
+      const r = await fetch(ponteBase() + "/api/v1/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json(); if (!r.ok || !j.id) throw new Error(j.message || "erro");
+      job.id = j.id;
+    } else {
+      await fetch(scraperBase() + "/api/v1/jobs", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) });
+      job.status = "enviado";
+    }
+  } catch (e) { scraperModo = null; render(); pingScraper(); return toast("Não consegui falar com o scraper. Tente de novo"); }
+  db.config.scraperJobs = [...(db.config.scraperJobs || []), job].slice(-30);
+  lembrarCidade(cidade); salvar(); render();
+  toast(scraperModo === "auto" ? "Pesquisa enviada. Ela aparece em Já pesquisadas quando terminar" : "Pesquisa enviada. Quando terminar, baixe o CSV no painel do scraper e importe aqui");
+  if (scraperModo === "auto") acompanharJobs(); else setTimeout(() => window.open(scraperBase(), "_blank"), 600);
+}
+
+let acompanhando = null;
+function acompanharJobs() {
+  if (acompanhando) return;
+  const passo = async () => {
+    const abertos = (db.config.scraperJobs || []).filter(j => j.id && ["pending", "working", "ok"].includes(j.status));
+    if (!abertos.length) { acompanhando = null; return; }
+    for (const j of abertos) {
+      try {
+        const r = await fetch(`${ponteBase()}/api/v1/jobs/${j.id}`, { cache: "no-store" });
+        if (r.status === 404) { j.status = "failed"; continue; }
+        const d = await r.json(); j.status = (d.Status || d.status || j.status);
+        if (j.status === "ok") {
+          const csv = await (await fetch(`${ponteBase()}/api/v1/jobs/${j.id}/download`, { cache: "no-store" })).text();
+          const n = await importarRows(lerCsv(csv.replace(/^﻿/, "")), j.nicho, j.cidade, j);
+          j.status = "importado"; j.qtd = n;
+          toast(`Scraper terminou: ${n} empresas de ${j.nicho} em ${j.cidade.split(",")[0]}`);
+        }
+      } catch (e) { scraperModo = null; }
+    }
+    salvar();
+    if (view === "buscar" && db.config.fonte === "scraper") { const y = scrollY; render(); scrollTo({ top: y }); }
+    acompanhando = setTimeout(passo, 15000);
+  };
+  acompanhando = setTimeout(passo, 1500);
+}
+function lerCsv(txt) {
+  const linhas = []; let campo = "", linha = [], aspas = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (aspas) { if (c === '"') { if (txt[i + 1] === '"') { campo += '"'; i++; } else aspas = false; } else campo += c; }
+    else if (c === '"') aspas = true;
+    else if (c === ",") { linha.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
+    else campo += c;
+  }
+  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
+  const cab = linhas.shift() || [];
+  return linhas.filter(l => l.length > 1).map(l => Object.fromEntries(cab.map((h, i) => [h.trim(), l[i] ?? ""])));
+}
+async function importarRows(rows, nicho, cidade, job) {
+  const cidadeNome = cidade.split(",")[0].trim();
+  const vistos = new Map();
+  rows.forEach(r => {
+    if (!r.title || /fechado permanentemente|permanently closed/i.test(r.status || "")) return;
+    const lat = parseFloat(r.latitude), lng = parseFloat(r.longitude);
+    if (job?.filtro && isFinite(lat) && isFinite(lng) && !job.filtro.some(f => distKm(f, { lat, lng }) <= f.r)) return;
+    const w = r.website || "", social = SOCIAL.test(w);
+    const id = "g:" + (r.place_id || r.data_id || r.cid || r.title);
+    const emails = (r.emails || "").split(/[,;\s]+/).filter(e => /@/.test(e));
+    if (!vistos.has(id)) vistos.set(id, { id, nome: r.title, telefone: (r.phone || "").replace(/^\+55\s?/, ""), site: social ? "" : w, instagram: social ? w : "", email: emails[0] || "",
+      endereco: (r.address || "").replace(/, Brazil$|, Brasil$/, "").replace(/,? ?\d{5}-\d{3}/, ""), cidade: cidadeNome, maps: r.link, nota: parseFloat(r.review_rating) || null, avaliacoes: parseInt(r.review_count) || 0,
+      lat: isFinite(lat) ? lat : null, lng: isFinite(lng) ? lng : null, foraCidade: !norm(r.address).includes(norm(cidadeNome)) });
+  });
+  let novos = [...vistos.values()];
+  if (job?.alvo) novos = novos.slice(0, job.alvo);
+  return salvarNaPesquisa(nicho, cidade, novos, "scraper", job ? `${job.modo || "cidade"}|${job.alvo ?? ""}|scraper` : "csv");
+}
+async function salvarNaPesquisa(nicho, cidade, novos, tipo, assin) {
+  const k = chaveBusca(nicho, cidade);
+  const antes = await cache.get(k).catch(() => null);
+  const mapa_ = new Map(novos.map(r => [r.id, r])), nomes = new Set(novos.map(r => norm(r.nome)));
+  if (antes) antes.res.forEach(r => { if (!mapa_.has(r.id) && !nomes.has(norm(r.nome))) mapa_.set(r.id, r); });
+  const res = [...mapa_.values()];
+  const assinaturas = [...new Set([...(antes?.assinaturas || []), assin].filter(Boolean))];
+  await cache.set({ k, nicho: nicho.split(" / ")[0], cidade, tipo, parcial: false, t: new Date().toISOString(), res, assinaturas });
+  lembrarCidade(cidade); await carregarSalvas();
+  return novos.length;
+}
+
+async function importarCsv(arq) {
+  if (!arq) return;
+  let rows;
+  try { rows = lerCsv((await arq.text()).replace(/^﻿/, "")); } catch (e) { return toast("Não consegui ler esse arquivo"); }
+  if (!rows.length || !("title" in rows[0])) return toast("Esse CSV não parece ser do google-maps-scraper");
+  const pend = (db.config.scraperJobs || []).filter(j => j.status === "enviado").slice(-1)[0];
+  const sugN = ($("b_nicho")?.value || "").trim() || pend?.nicho || "", sugC = ($("b_cidade")?.value || "").trim() || pend?.cidade || "";
+  const nicho = (prompt("Nicho desta lista:", sugN) || "").trim(); if (!nicho) return;
+  const cidade = (prompt("Cidade desta lista:", sugC) || "").trim(); if (!cidade) return;
+  const n = await importarRows(rows, nicho, cidade);
+  if (pend && chaveBusca(pend.nicho, pend.cidade) === chaveBusca(nicho, cidade)) { pend.status = "importado"; pend.qtd = n; salvar(); }
+  toast(`${n} empresas importadas`);
+  abrirSalva(chaveBusca(nicho, cidade), true);
+}
+
+let salvaAberta = null;
+async function abrirNaAba(k) { await abrirSalva(k, true); }
+function vSalvas() {
+  if (salvaAberta && busca.res) {
+    return `<div class="head"><div><button class="btn sm ghost" style="margin-bottom:12px" onclick="salvaAberta=null;busca.res=null;render()">← Todas as pesquisas</button>
+      <h1>${esc(busca.nicho)} em ${esc(busca.cidade.split(",")[0])}</h1><p class="sub">Pesquisado em ${new Date(busca.salvaEm).toLocaleDateString("pt-BR")} (${busca.salvaTipo}). Abrir não gasta nada da API.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="refazer()">Pesquisar de novo</button></div></div>
+      <div class="panel mapa-wrap" style="margin-bottom:18px"><div id="mapa" class="mapa mapa-res" aria-label="Mapa das empresas"></div></div>
+      <div class="panel" style="padding:16px 20px">${filtrosHTML()}</div>
+      ${resultadosHTML().replace(/<div class="banner" style="background:var\(--blue\)[\s\S]*?<\/div>\n/, "")}`;
+  }
+  const ids = new Set(db.leads.flatMap(l => [l.osm, norm(l.empresa)]).filter(Boolean));
+  const itens = salvas.map(c => {
+    const falta = c.res.filter(r => !ids.has(r.id) && !ids.has(norm(r.nome)) && !r.foraCidade);
+    return { ...c, falta: falta.length, faltaSemSite: falta.filter(r => !r.site).length, total: c.res.filter(r => !r.foraCidade).length };
+  });
+  const grupos = {};
+  itens.forEach(c => { const cid = c.cidade.split(",")[0].trim(); (grupos[cid] = grupos[cid] || []).push(c); });
+  return `<div class="head"><div><h1>Já pesquisadas</h1><p class="sub">Tudo o que você já buscou no Google. Abra uma pesquisa para adicionar empresas ao CRM sem gastar nada.</p></div>
+    <button class="btn" onclick="ir('buscar')">${ICON.buscar}Nova pesquisa</button></div>
+  ${itens.length ? `<div class="stack">${Object.entries(grupos).map(([cid, l]) => `<section><h2>${esc(cid)} <span class="n">${l.length} nicho${l.length > 1 ? "s" : ""}</span></h2>
+    <div class="salvas">${l.map(c => {
+      const pct = c.total ? Math.round((c.total - c.falta) / c.total * 100) : 0;
+      return `<div class="salva" role="button" tabindex="0" onclick="abrirNaAba('${esc(c.k)}')" onkeydown="if(event.key==='Enter')abrirNaAba('${esc(c.k)}')">
+        <div class="salva-top"><b>${esc(c.nicho)}</b><button class="x" style="width:28px;height:28px" title="Apagar pesquisa" onclick="event.stopPropagation();if(confirm('Apagar a pesquisa ${esc(c.nicho)} em ${esc(cid)}?'))apagarSalva('${esc(c.k)}')">✕</button></div>
+        <div class="salva-num"><b>${c.falta}</b><span>ainda não estão no CRM${c.faltaSemSite !== c.falta ? ` · ${c.faltaSemSite} sem site` : ""}</span></div>
+        <div class="salva-bar"><i style="width:${pct}%"></i></div>
+        <small>${c.total - c.falta} de ${c.total} no CRM · ${c.tipo} · ${new Date(c.t).toLocaleDateString("pt-BR")}</small>
+      </div>`; }).join("")}</div></section>`).join("")}</div>`
+    : `<p class="empty">Você ainda não fez nenhuma pesquisa no Google. <button class="btn sm" style="margin-left:8px" onclick="ir('buscar')">Fazer a primeira</button></p>`}`;
+}
+function refazer() { const n = busca.nicho, c = busca.cidade; busca.salvaEm = null; salvaAberta = null; busca.res = null; view = "buscar"; busca.nicho = n; busca.cidade = c; render(); scrollTo({ top: 0 }); toast("Escolha a área e a quantidade e clique em buscar"); }
+
+async function buscar(forcar = false) {
+  lerCampos();
+  if (!busca.nicho) busca.nicho = "Barbearia";
+  if (!busca.cidade) return toast("Digite a cidade");
+  if (!db.config.googleKey) return toast("Coloque a chave da Places API em Configurações, ou use o scraper");
+  let g; try { g = await localizarCidade(busca.cidade); } catch (e) { return toast(e.message); }
+  if (area.modo === "bairros" && !bairrosSel().length) return toast("Marque pelo menos um bairro");
+  const k = chaveBusca(busca.nicho, busca.cidade), assin = assinatura();
+  if (!forcar) {
+    const c = await cache.get(k).catch(() => null);
+    if (c && (c.assinaturas || []).includes(assin)) {
+      Object.assign(busca, { res: marcarCrm(c.res.filter(r => !r.assin || r.assin === assin)), erro: "", carregando: false, gastas: 0, parcial: false, salvaEm: c.t, salvaTipo: c.tipo });
+      render(); toast("Essa pesquisa já existia. Nenhuma busca da API gasta"); return;
+    }
+  }
+  const q = qtdAtual(), alvo = q || Infinity, lim = +db.config.limiteBusca || 40;
+  const areas = areasDaBusca(g);
+  const max = q ? Math.min(lim, Math.ceil(q / 20) + areas.length + 2) : lim;
+  const resta = (+db.config.cotaGratis || 1000) - usoMes().n;
+  if (resta < max && !confirm(resta <= 0 ? `Suas buscas grátis do mês acabaram. Esta pesquisa pode gastar até ${max} buscas pagas (≈ US$ ${(max * (+db.config.precoMil || 35) / 1000).toFixed(2)}). Continuar?` : `Restam ${resta} buscas grátis e esta pesquisa pode gastar até ${max}. O que passar será cobrado. Continuar?`)) return;
+  Object.assign(busca, { carregando: true, erro: "", res: null, salvaEm: null }); render();
+  try {
+    const termos = SINONIMOS[norm(busca.nicho.split(" / ")[0])] || [busca.nicho.split(" / ")[0]];
+    const { lista, gastas, parcial } = await buscarPlaces(termos, areas, alvo, max);
+    salvar();
+    const cidadeNome = busca.cidade.split(",")[0].trim();
+    const res = lista.map(p => {
+      const w = p.websiteUri || "", social = SOCIAL.test(w);
+      return { id: "g:" + p.id, nome: p.displayName?.text || "Sem nome", telefone: p.nationalPhoneNumber || "", site: social ? "" : w, instagram: social ? w : "",
+        endereco: (p.formattedAddress || "").replace(/, Brazil$|, Brasil$/, "").replace(/,? ?\d{5}-\d{3}/, ""), cidade: cidadeNome, maps: p.googleMapsUri, nota: p.rating, avaliacoes: p.userRatingCount,
+        lat: p.location?.latitude ?? null, lng: p.location?.longitude ?? null, foraCidade: !norm(p.formattedAddress).includes(norm(cidadeNome)), assin,
+        periodos: p.regularOpeningHours?.periods || null, horarioTxt: resumirHorario(p.regularOpeningHours?.weekdayDescriptions) };
+    });
+    db.usoLog = [...(db.usoLog || []), { t: new Date().toISOString(), nicho: busca.nicho.split(" / ")[0], cidade: cidadeNome, n: gastas, achadas: res.length, tipo: area.modo === "cidade" ? (q ? `${q} empresas` : "máximo") : area.modo === "raio" ? `raio ${fmtKm(area.raioKm)}` : `${areas.length} bairros` }].slice(-200);
+    salvar();
+    if (!res.length) throw new Error("O Google não encontrou nada nessa área. Tente outro nicho ou aumente a área.");
+    await salvarNaPesquisa(busca.nicho, busca.cidade, res, "places", assin);
+    Object.assign(busca, { res: marcarCrm(res), gastas, parcial });
+  } catch (err) { busca.erro = err.message || "Não foi possível buscar agora."; }
+  busca.carregando = false; render();
+}
+
+function leadDeResultado(r) {
+  const info = ["Adicionado pela busca no " + (r.maps ? "Google Maps" : "mapa"), r.endereco, r.nota ? `Nota ${r.nota} (${r.avaliacoes} avaliações)` : "", r.instagram ? "Usa rede social como site: " + r.instagram : ""].filter(Boolean).join(" · ");
+  const l = { id: uid(), osm: r.id, criado: new Date().toISOString(), empresa: r.nome, nicho: busca.nicho.split(" / ")[0], cidade: r.cidade, telefone: r.telefone, email: r.email || "", instagram: r.instagram, endereco: r.endereco, maps: r.maps, tem_site: !!r.site, site_url: r.site, nota: r.nota || null, avaliacoes: r.avaliacoes || 0, periodos: r.periodos || null, horarioTxt: r.horarioTxt || "", status: "novo", situacao: "", followup: "", tentativas: 0, notas: [{ data: new Date().toISOString(), texto: info }] };
+  return l;
+}
+function criarLead(r) { const l = leadDeResultado(r); db.leads.unshift(l); r.noCrm = true; r.addSessao = l.id; return l; }
+// ficha aberta direto do resultado: só entra no CRM quando você salva, anota ou contata
+let rascunhoDe = null;
+function abrirResultado(id) {
+  const r = busca.res.find(x => x.id === id); if (!r) return;
+  const existente = db.leads.find(l => l.id === r.addSessao || l.osm === r.id || norm(l.empresa) === norm(r.nome));
+  if (existente) return abrirLead(existente.id);
+  aberto = leadDeResultado(r); aberto._rascunho = true; rascunhoDe = r; canal = null; contatou = false;
+  desenharModal();
+}
+function efetivar() {
+  if (!aberto || !aberto._rascunho) return;
+  delete aberto._rascunho; db.leads.unshift(aberto);
+  if (rascunhoDe) { rascunhoDe.noCrm = true; rascunhoDe.addSessao = aberto.id; }
+  rascunhoDe = null; salvar(); toast(`${aberto.empresa} adicionado ao CRM`);
+}
+function atualizarContador() {
+  const n = busca.res.filter(r => r.addSessao).length, el = $("contAdd");
+  if (el) el.textContent = n ? `${n} adicionada${n > 1 ? "s" : ""} agora` : "";
+  const rest = busca.res.filter(r => (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && !r.noCrm).length, bt = $("addTodos");
+  if (bt) { bt.textContent = `Adicionar todas (${rest})`; bt.disabled = !rest; }
+  const fila = filaHoje(), nav = document.querySelector(".nav .count");
+  if (nav) nav.textContent = fila.total;
+}
+function togAdd(id, btn) {
+  const r = busca.res.find(x => x.id === id);
+  if (r.addSessao) {
+    db.leads = db.leads.filter(l => l.id !== r.addSessao); r.noCrm = false; r.addSessao = null;
+    btn.classList.remove("on"); btn.textContent = "+ Adicionar"; toast("Removido do CRM");
+  } else {
+    criarLead(r); btn.classList.add("on"); btn.textContent = "✓ Adicionado"; toast(`${r.nome} adicionado`);
+  }
+  salvar(); atualizarContador();
+}
+function adicionarTodos() {
+  const lista = busca.res.filter(r => (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && !r.noCrm);
+  if (!lista.length) return;
+  if (lista.length > 5 && !confirm(`Adicionar todas as ${lista.length} empresas ao CRM?`)) return;
+  lista.forEach(criarLead); salvar(); render(); toast(`${lista.length} leads adicionados`);
+}
+
+/* ================= Números ================= */
+let periodo = 7;
+function vNumeros() {
+  const k = (tipos) => contagem(periodo, tipos);
+  const contatos = new Set(db.eventos.filter(e => e.d >= diaMais(-(periodo - 1)) && CONTATO.includes(e.tipo)).map(e => e.lead)).size;
+  const resp = k(["resposta"]), prop = k(["proposta"]), fech = k(["fechado"]);
+  const taxa = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+  const dias = Array.from({ length: 14 }, (_, i) => diaMais(i - 13));
+  const porDia = dias.map(d => new Set(db.eventos.filter(e => e.d === d && CONTATO.includes(e.tipo)).map(e => e.lead)).size);
+  const max = Math.max(1, ...porDia, +db.config.meta || 0);
+  const funil = STATUS.map(([v, t]) => [v, t, db.leads.filter(l => l.status === v).length]);
+  const fmax = Math.max(1, ...funil.map(f => f[2]));
+  const cores = { novo: "#60a5fa", contatado: "#a78bfa", respondeu: "#2dd4bf", proposta: "#fbbf24", fechado: "#86efac", perdido: "#fb7185" };
+  return `<div class="head"><div><h1>Números</h1><p class="sub">Acompanhe quantos contatos viram resposta e venda.</p></div>
+    <div class="seg">${[[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]].map(([p, t]) => `<button class="${periodo === p ? "on" : ""}" onclick="periodo=${p};render()">${t}</button>`).join("")}</div></div>
+  ${(() => { const fi = financeiro(); return `<div class="fin">
+    <div class="fin-card f1"><span>Fechado no mês</span><b>${brl(fi.fechado)}</b><small>${fi.nFech} venda${fi.nFech === 1 ? "" : "s"}</small></div>
+    <div class="fin-card f2"><span>Em propostas abertas</span><b>${brl(fi.emProposta)}</b><small>${fi.nProp} proposta${fi.nProp === 1 ? "" : "s"}</small></div>
+    <div class="fin-card f3"><span>Previsão do mês</span><b>${brl(fi.previsao)}</b><small>com ${Math.round(fi.taxa * 100)}% de fechamento</small></div>
+    <div class="fin-card f4"><span>Ticket médio</span><b>${brl(fi.ticket)}</b><small>${fi.meta ? `meta ${brl(fi.meta)} · ${Math.round(fi.fechado / fi.meta * 100)}%` : `<a href="#" onclick="ir('config');return false">definir meta do mês</a>`}</small></div>
+  </div>`; })()}
+  <div class="kpis" style="margin-bottom:22px">
+    <div class="panel kpi"><b>${contatos}</b><span>Empresas contatadas</span><small>${k(["ligacao"])} ligações · ${k(["whats"])} WhatsApp · ${k(["insta"])} Instagram · ${k(["email"])} e-mail · ${k(["visita"])} visitas</small></div>
+    <div class="panel kpi"><b>${resp}</b><span>Respostas</span><small>${taxa(resp, contatos)} dos contatos</small></div>
+    <div class="panel kpi"><b>${prop}</b><span>Propostas</span><small>${taxa(prop, resp)} das respostas</small></div>
+    <div class="panel kpi"><b>${fech}</b><span>Fechados</span><small>${taxa(fech, prop)} das propostas</small></div>
+    <div class="panel kpi"><b>${taxa(fech, contatos)}</b><span>Conversão total</span><small>contato até venda</small></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:22px" class="stats2">
+    <div class="panel"><h2>Contatos por dia <span class="n">últimos 14 dias · meta ${db.config.meta}</span></h2>
+      <div class="bars">${porDia.map((v, i) => `<div class="bar ${v ? "" : "zero"}"><em>${v || ""}</em><i style="height:${v / max * 100}%;animation-delay:${i * 40}ms"></i><span>${fmt(dias[i])}</span></div>`).join("")}</div></div>
+    <div class="panel"><h2>Leads por status <span class="n">${db.leads.length} no total</span></h2>
+      <div class="funnel">${funil.map(([v, t, n], i) => `<div class="fl"><span>${t}</span><div class="track"><i style="width:${n / fmax * 100}%;background:${cores[v]};animation-delay:${i * 80}ms"></i></div><b>${n}</b></div>`).join("")}</div></div>
+  </div>
+  ${(() => { const st = statsModelos().filter(x => x.env); return st.length ? `<div class="panel" style="margin-top:22px"><h2>Mensagens que mais funcionam <span class="n">respostas depois de cada modelo</span></h2>
+    <div class="modelos-st">${st.sort((a, b) => b.resp / b.env - a.resp / a.env).map(x => { const tx = Math.round(x.resp / x.env * 100); return `<div><span><b>${esc(x.m.nome)}</b> <small>${NOME_CANAL[x.m.canal]}</small></span><div class="track"><i style="width:${Math.max(3, tx)}%"></i></div><b>${tx}%</b><small>${x.resp} de ${x.env}</small></div>`; }).join("")}</div></div>` : ""; })()}`;
+}
+
+/* ================= Consumo da API ================= */
+function vConsumo() {
+  const cota = +db.config.cotaGratis || 1000, preco = +db.config.precoMil || 35, lim = +db.config.limiteBusca || 40;
+  const u = usoMes().n, resta = Math.max(0, cota - u), extra = Math.max(0, u - cota);
+  const agora = new Date(), diaHoje = agora.getDate(), diasMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
+  const logMes = (db.usoLog || []).filter(x => x.t.slice(0, 7) === mesAtual());
+  const ritmo = u / diaHoje;                       // buscas por dia até agora
+  const projecao = Math.round(ritmo * diasMes);    // total previsto no fim do mês
+  const diasAteAcabar = ritmo > 0 ? resta / ritmo : Infinity;
+  const fimGratis = new Date(agora); fimGratis.setDate(agora.getDate() + Math.floor(diasAteAcabar));
+  const acabaNoMes = ritmo > 0 && diaHoje + diasAteAcabar <= diasMes;
+  const custoPrev = Math.max(0, projecao - cota) * preco / 1000;
+  const porDiaPermitido = (diasMes - diaHoje + 1) > 0 ? resta / (diasMes - diaHoje + 1) : 0;
+  const media = t => { const l = logMes.filter(x => x.tipo === t); return l.length ? l.reduce((a, x) => a + x.n, 0) / l.length : null; };
+  const mComp = media("completa"), mRap = media("só 60");
+  const empPorBusca = logMes.length ? logMes.reduce((a, x) => a + x.achadas, 0) / Math.max(1, logMes.reduce((a, x) => a + x.n, 0)) : null;
+  // gráfico: uso acumulado por dia x cota
+  const porDia = Array.from({ length: diasMes }, () => 0);
+  logMes.forEach(x => { porDia[new Date(x.t).getDate() - 1] += x.n; });
+  const semLog = Math.max(0, u - porDia.reduce((a, b) => a + b, 0)); porDia[diaHoje - 1] += semLog;
+  let acc = 0; const acum = porDia.map((v, i) => i < diaHoje ? (acc += v) : null);
+  const W = 720, H = 220, P = 30, maxY = Math.max(cota * 1.1, projecao, u) || 1;
+  const x = i => P + i * (W - 2 * P) / (diasMes - 1), y = v => H - P - v / maxY * (H - 2 * P);
+  const linhaReal = acum.map((v, i) => v === null ? "" : `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const linhaProj = `M${x(diaHoje - 1)},${y(u)}L${x(diasMes - 1)},${y(projecao)}`;
+  const cor = u >= cota ? "var(--red-ink)" : u / cota >= .8 ? "#f59e0b" : "#6366f1";
+  const fmtD = d => d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+  const hist = [...(db.config.usoHist || [])].reverse();
+  return `<div class="head"><div><h1>Consumo da API</h1><p class="sub">Buscas no Google feitas por este MapLead em ${agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}. As previsões seguem o seu ritmo até agora.</p></div>
+    <button class="btn" onclick="ajustarUso()">Ajustar pelo painel do Google</button></div>
+  ${!db.config.googleKey ? `<div class="banner"><span>Você ainda não colocou a chave do Google. Sem ela as buscas usam o OpenStreetMap e não gastam nada.</span><button class="btn sm" onclick="ir('config')">Colocar chave</button></div>` : ""}
+  <div class="kpis" style="margin-bottom:22px">
+    <div class="panel kpi"><b style="color:${cor}">${resta}</b><span>Grátis restantes</span><small>de ${cota} no mês</small></div>
+    <div class="panel kpi"><b>${u}</b><span>Usadas no mês</span><small>${Math.round(u / cota * 100)}% da cota${extra ? ` · ${extra} pagas` : ""}</small></div>
+    <div class="panel kpi"><b>${ritmo ? ritmo.toFixed(1) : "0"}</b><span>Buscas por dia</span><small>média dos ${diaHoje} dias do mês</small></div>
+    <div class="panel kpi"><b>${projecao}</b><span>Previsão no fim do mês</span><small>${projecao > cota ? `passa ${projecao - cota} do grátis` : `sobram ${cota - projecao}`}</small></div>
+    <div class="panel kpi"><b style="color:${custoPrev ? "var(--red-ink)" : "inherit"}">US$ ${custoPrev.toFixed(2)}</b><span>Custo previsto</span><small>${custoPrev ? `≈ R$ ${(custoPrev * 5.5).toFixed(0)} no câmbio de R$ 5,50` : "dentro do grátis"}</small></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:22px;margin-bottom:22px" class="stats2">
+    <div class="panel"><h2>Uso acumulado no mês <span class="n">linha cheia: real · tracejada: previsão</span></h2>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Gráfico de uso acumulado: ${u} buscas usadas, previsão de ${projecao} no fim do mês, cota de ${cota}">
+        <line x1="${P}" x2="${W - P}" y1="${y(cota)}" y2="${y(cota)}" stroke="#f59e0b" stroke-dasharray="2 4" stroke-width="1.5"/>
+        <text x="${W - P}" y="${y(cota) - 6}" text-anchor="end" font-size="11" fill="#b45309">cota grátis ${cota}</text>
+        <line x1="${P}" x2="${W - P}" y1="${H - P}" y2="${H - P}" stroke="var(--line-2)"/>
+        ${[1, Math.ceil(diasMes / 2), diasMes].map(d => `<text x="${x(d - 1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--dim)">dia ${d}</text>`).join("")}
+        <path d="${linhaProj}" fill="none" stroke="#6366f1" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>
+        <path d="${linhaReal}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" class="draw-line"/>
+        <circle cx="${x(diaHoje - 1)}" cy="${y(u)}" r="4.5" fill="var(--ink)"/>
+        <text x="${x(diaHoje - 1) + 8}" y="${y(u) - 8}" font-size="12" font-weight="600" fill="var(--ink)">hoje: ${u}</text>
+      </svg></div>
+    <div class="panel"><h2>O que isso significa</h2>
+      <div class="facts">
+        <p>${ritmo === 0 ? "Você ainda não fez buscas este mês." : acabaNoMes ? `No ritmo atual, o grátis acaba por volta de <b>${fmtD(fimGratis)}</b>.` : `No ritmo atual, o grátis <b>dura o mês inteiro</b>.`}</p>
+        <p>Para não pagar nada, use até <b>${porDiaPermitido.toFixed(1)} buscas por dia</b> até o fim do mês.</p>
+        <p>Com o que resta, dá para fazer cerca de <b>${Math.floor(resta / (mComp || lim))} buscas completas</b>${mComp ? ` (média real de ${mComp.toFixed(1)} buscas cada)` : ` (contando o limite de ${lim})`} ou <b>${Math.floor(resta / (mRap || 3))} buscas de 60</b>${mRap ? ` (média real de ${mRap.toFixed(1)})` : ""}.</p>
+        ${empPorBusca ? `<p>Cada busca no Google está trazendo em média <b>${empPorBusca.toFixed(1)} empresas</b>, então o restante rende cerca de <b>${Math.round(resta * empPorBusca)} empresas</b>.</p>` : ""}
+      </div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:22px" class="stats2">
+    <div class="panel"><h2>Buscas do mês <span class="n">${logMes.length}</span></h2>
+      ${logMes.length ? `<div class="uso-log">${[...logMes].reverse().slice(0, 30).map(x => `<div><span>${new Date(x.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span><span>${esc(x.nicho)} em ${esc(x.cidade)} · ${x.tipo}</span><b>${x.n} busca${x.n > 1 ? "s" : ""} · ${x.achadas} empresas</b></div>`).join("")}</div>` : `<p class="empty">Nenhuma busca no Google este mês.</p>`}</div>
+    <div class="panel"><h2>Meses anteriores</h2>
+      ${hist.length ? `<div class="uso-log">${hist.map(h => `<div style="grid-template-columns:1fr auto"><span>${new Date(h.mes + "-15").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</span><b>${h.n} buscas${h.n > cota ? ` · ${h.n - cota} pagas` : ""}</b></div>`).join("")}</div>` : `<p class="hint">O histórico aparece a partir do mês que vem.</p>`}</div>
+  </div>`;
+}
+
+/* ================= Configurações ================= */
+function vConfig() {
+  return `<div class="head"><div><h1>Configurações</h1><p class="sub">Use {empresa}, {cidade}, {nicho}, {seu_nome}, {situacao_site} e {dia_retorno} nos textos.</p></div></div>
+  <div class="stack">
+    <div class="panel"><div class="grid2">
+      <label class="f">Seu nome<input class="in" id="c_nome" value="${esc(db.config.nome)}" placeholder="Como você se apresenta na ligação"></label>
+      <label class="f">Meta de contatos por dia<input class="in" id="c_meta" type="number" min="1" value="${esc(db.config.meta)}"></label></div>
+      <label class="f" style="margin-top:12px">Chave da Google Places API<input class="in" id="c_key" type="password" autocomplete="off" value="${esc(db.config.googleKey)}" placeholder="Cole aqui a chave (começa com AIza...)"></label>
+      <div class="grid2" style="margin-top:12px">
+        <label class="f">Limite de buscas por pesquisa completa<input class="in" id="c_limite" type="number" min="5" max="200" value="${esc(db.config.limiteBusca || 40)}"></label>
+        <label class="f">Buscas grátis por mês (cota do Google)<input class="in" id="c_cota" type="number" min="0" value="${esc(db.config.cotaGratis || 1000)}"></label>
+        <label class="f">Preço por 1.000 buscas acima do grátis (US$)<input class="in" id="c_preco" type="number" min="0" step="0.5" value="${esc(db.config.precoMil || 35)}"></label>
+        <div class="f">Contador deste mês: ${usoMes().n} buscas<button type="button" class="btn sm" style="justify-self:start" onclick="ajustarUso()">Ajustar pelo painel do Google</button></div>
+      </div>
+      <label class="f" style="margin-top:12px;max-width:340px">Endereço do scraper<input class="in" id="c_scr" value="${esc(db.config.scraperUrl || "http://localhost:8080")}"></label>
+      <p class="hint" style="margin-top:6px">A chave fica salva só neste navegador. Não coloque ela em nenhum site público.</p></div>
+    <div class="panel"><h2>Vendas</h2><div class="grid2">
+      <label class="f">Preço padrão de um site (R$)<input class="in" id="c_preco_site" type="number" min="0" step="50" value="${esc(db.config.precoPadrao || "")}" placeholder="ex: 900"></label>
+      <label class="f">Meta de faturamento do mês (R$)<input class="in" id="c_meta_mes" type="number" min="0" step="100" value="${esc(db.config.metaMes || "")}" placeholder="ex: 5000"></label>
+      <label class="f" style="grid-column:1/-1">Endereço da página de prévia (site LoidSites)<input class="in" id="c_previa" value="${esc(db.config.previaBase || "https://loidsites.vercel.app/demo.html")}"></label></div></div>
+    <div class="panel"><h2>Modelos de mensagem e cadência</h2><p class="hint" style="margin:-6px 0 14px">O MapLead sugere o próximo modelo automaticamente para cada lead, na ordem abaixo. "Retorno" é em quantos dias ele marca o próximo contato. Use {empresa}, {cidade}, {nicho}, {seu_nome}, {situacao_site}, {previa} e {diagnostico}.</p>
+      <div class="stack" style="gap:12px" id="modelosEd">${modelos().map((m, i) => `<div class="modelo-ed">
+        <div class="grid2" style="grid-template-columns:1.4fr .8fr .6fr auto;align-items:end">
+          <label class="f">Nome<input class="in" data-m="${i}" data-k="nome" value="${esc(m.nome)}"></label>
+          <label class="f">Canal<select class="in" data-m="${i}" data-k="canal">${[["whats", "WhatsApp"], ["insta", "Instagram"], ["email", "E-mail"]].map(([v, t]) => `<option value="${v}" ${m.canal === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+          <label class="f">Retorno (dias)<input class="in" type="number" min="0" data-m="${i}" data-k="dias" value="${m.dias}"></label>
+          <button class="x" title="Apagar modelo" onclick="lerModelos();db.config.modelos.splice(${i},1);salvar();render()">✕</button></div>
+        <textarea class="in" data-m="${i}" data-k="texto" style="margin-top:8px;min-height:90px">${esc(m.texto)}</textarea></div>`).join("")}</div>
+      <button class="btn sm" style="margin-top:12px" onclick="lerModelos();db.config.modelos.push({id:uid(),nome:'Novo modelo',canal:'whats',dias:2,texto:''});salvar();render()">+ Adicionar modelo</button></div>
+    <div class="panel"><label class="f">Roteiro de ligação (use [TÍTULO] para separar as partes)<textarea class="in" id="c_roteiro" style="min-height:320px">${esc(db.config.roteiro)}</textarea></label></div>
+    <div class="panel"><label class="f">Mensagem padrão do WhatsApp<textarea class="in" id="c_whats">${esc(db.config.whats)}</textarea></label></div>
+    <div class="panel"><label class="f">Mensagem padrão do Instagram (direct)<textarea class="in" id="c_insta">${esc(db.config.insta)}</textarea></label></div>
+    <div class="panel stack" style="gap:12px"><label class="f">Assunto do e-mail<input class="in" id="c_eassunto" value="${esc(db.config.emailAssunto)}"></label>
+      <label class="f">Texto do e-mail<textarea class="in" id="c_email" style="min-height:220px">${esc(db.config.email)}</textarea></label></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn pri" onclick="salvarConfig()">Salvar configurações</button>
+      <button class="btn ghost" onclick="if(confirm('Voltar o roteiro e as mensagens para o padrão?')){db.config.roteiro=ROTEIRO_PADRAO;db.config.whats=WHATS_PADRAO;db.config.insta=INSTA_PADRAO;db.config.emailAssunto=EMAIL_ASSUNTO_PADRAO;db.config.email=EMAIL_PADRAO;salvar();render();toast('Textos restaurados')}">Restaurar textos padrão</button>
+    </div>
+    <div class="panel"><h2>Backup</h2><p class="sub" style="margin:0 0 14px">Seus dados ficam só neste navegador. Faça backup toda semana e guarde o arquivo.${db.config.ultimoBackup ? ` Último backup: ${new Date(db.config.ultimoBackup).toLocaleDateString("pt-BR")}.` : ""}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportar()">Baixar backup</button><button class="btn" onclick="exportarCsv()">Exportar leads para Excel</button><button class="btn ghost" onclick="$('imp').click()">Restaurar backup</button>
+      <input id="imp" type="file" accept=".json" style="display:none" onchange="importar(this)"></div></div>
+  </div>`;
+}
+function lerModelos() {
+  document.querySelectorAll("[data-m]").forEach(el => { const m = db.config.modelos[+el.dataset.m]; if (m) m[el.dataset.k] = el.dataset.k === "dias" ? Math.max(0, parseInt(el.value) || 0) : el.value; });
+}
+function salvarConfig() {
+  db.config.nome = $("c_nome").value.trim(); db.config.googleKey = $("c_key").value.trim(); db.config.scraperUrl = $("c_scr").value.trim() || "http://localhost:8080"; scraperModo = null; db.config.limiteBusca = Math.max(5, Math.min(200, parseInt($("c_limite").value) || 40)); db.config.cotaGratis = Math.max(0, parseInt($("c_cota").value) || 1000); db.config.precoMil = Math.max(0, parseFloat($("c_preco").value) || 35); db.config.meta = Math.max(1, parseInt($("c_meta").value) || 20);
+  lerModelos();
+  db.config.precoPadrao = Math.max(0, parseFloat($("c_preco_site").value) || 0); db.config.metaMes = Math.max(0, parseFloat($("c_meta_mes").value) || 0);
+  db.config.previaBase = $("c_previa").value.trim() || "https://loidsites.vercel.app/demo.html";
+  db.config.roteiro = $("c_roteiro").value; db.config.whats = $("c_whats").value; db.config.insta = $("c_insta").value; db.config.emailAssunto = $("c_eassunto").value; db.config.email = $("c_email").value;
+  salvar(); render(); toast("Configurações salvas");
+}
+
+/* ================= Contato ================= */
+const CANAIS = [["ligacao", "Ligação", "hoje", "call"], ["whats", "WhatsApp", "whats", "wa"], ["insta", "Instagram", "insta", "ig"], ["email", "E-mail", "email", "mail"], ["visita", "Visita", "visita", "visit"]];
+const NOME_CANAL = Object.fromEntries(CANAIS.map(c => [c[0], c[1]]));
+const RESULTADOS = [
+  ["nao", "Sem resposta", "#94a3b8"], ["depois", "Retornar depois", "#a78bfa"],
+  ["interesse", "Interessado", "#14b8a6"], ["proposta", "Pediu proposta", "#f59e0b"],
+  ["fechou", "Fechou", "#22c55e"], ["sem", "Sem interesse", "#f43f5e"]
+];
+const ORDEM = ["novo","contatado","respondeu","proposta","fechado"];
+const avancar = (l, st) => { if (ORDEM.indexOf(st) > ORDEM.indexOf(l.status)) mudarStatus(l, st); };
+let aberto = null, canal = null, contatou = false, fechandoSessao = false;
+
+function instaUrl(v) {
+  if (!v) return "";
+  if (/^https?:\/\//i.test(v)) return v;
+  return "https://instagram.com/" + v.replace(/^@/, "").replace(/^instagram\.com\//i, "").trim();
+}
+function contatar(id, c, agir) {
+  if (aberto && aberto._rascunho && (!id || id === aberto.id)) efetivar();
+  aberto = getLead(id || aberto.id); canal = c || (numero(aberto.telefone) ? "ligacao" : aberto.instagram ? "insta" : aberto.email ? "email" : "visita"); contatou = false;
+  desenharModal();
+  if (agir) acao();
+}
+function registrarContato(c) {
+  const l = aberto;
+  if (!contatou) { log(c, l.id, ["whats", "insta", "email"].includes(c) && modeloSel ? { modelo: modeloSel } : null); contatou = true; if (l.status === "novo") l.status = "contatado"; if (sessao) sessao.feitos++; salvar(); }
+}
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); } catch (e) { const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+}
+function acao() {
+  const l = aberto, n = numero(l.telefone);
+  if (canal === "ligacao") { if (!n) return toast("Este lead não tem telefone"); registrarContato("ligacao"); location.href = `tel:+${n}`; toast("Ligando pelo celular..."); }
+  if (canal === "whats") { if (!n) return toast("Este lead não tem telefone"); registrarContato("whats"); window.open(`https://wa.me/${n}?text=${encodeURIComponent($("msg_txt").value)}`, "_blank"); toast("WhatsApp aberto com a mensagem"); }
+  if (canal === "insta") { registrarContato("insta"); copiar($("msg_txt").value); window.open(instaUrl(l.instagram) || `https://www.google.com/search?q=${encodeURIComponent(l.empresa + " " + (l.cidade || "") + " instagram")}`, "_blank"); toast("Mensagem copiada. Cole no direct"); }
+  if (canal === "email") { if (!l.email) return toast("Este lead não tem e-mail"); registrarContato("email"); location.href = `mailto:${l.email}?subject=${encodeURIComponent($("msg_assunto").value)}&body=${encodeURIComponent($("msg_txt").value)}`; }
+  if (canal === "visita") { registrarContato("visita"); toast("Visita registrada"); }
+  if (["whats", "insta", "email"].includes(canal) && (!l.followup || l.followup <= hoje())) { const m = modelos().find(x => x.id === modeloSel); l.followup = m && m.dias ? diaMais(m.dias) : (m ? "" : diaMais(2)); salvar(); }
+}
+function resultado(tipo) {
+  const l = aberto, obs = ($("r_obs")?.value || "").trim(), extra = obs ? ` — ${obs}` : "", nc = NOME_CANAL[canal];
+  registrarContato(canal);
+  const msg = canal === "ligacao" || canal === "visita";
+  if (tipo === "nao") { l.tentativas++; nota(l, `${nc}: ${msg ? "não atendeu" : "sem resposta"} (tentativa ${l.tentativas})${extra}`); l.followup = diaMais(msg ? 1 : 2); }
+  if (tipo === "depois") { const d = $("r_data")?.value || diaMais(1); nota(l, `${nc}: pediu retorno em ${fmt(d)}${extra}`); l.followup = d; }
+  if (tipo === "interesse") { avancar(l, "respondeu"); nota(l, `${nc}: interessado${extra}`); l.followup = diaMais(2); }
+  if (tipo === "proposta") { if (!l.valor && db.config.precoPadrao) l.valor = +db.config.precoPadrao; avancar(l, "proposta"); nota(l, `${nc}: pediu proposta${extra}`); l.followup = diaMais(3); }
+  if (tipo === "fechou") { if (!l.valor) { const v = prompt("Valor fechado (R$):", db.config.precoPadrao || ""); if (v !== null && parseFloat(v.replace(",", "."))) l.valor = parseFloat(v.replace(",", ".")); } mudarStatus(l, "fechado"); nota(l, `${nc}: fechou!${extra}`); l.followup = ""; }
+  if (tipo === "sem") { mudarStatus(l, "perdido"); nota(l, `${nc}: sem interesse${extra}`); l.followup = ""; }
+  if (obs && tipo !== "nao") l.situacao = obs;
+  salvar();
+  if (sessao) { sessao.i++; modeloSel = null; render(); abrirDaSessao(); toast(tipo === "fechou" ? "Venda registrada. Parabéns!" : "Registrado. Próximo!"); if (tipo === "fechou") festa(); return; }
+  fechar(); render();
+  toast(tipo === "fechou" ? "Venda registrada. Parabéns!" : "Contato registrado");
+  if (tipo === "fechou") festa();
+}
+
+/* ================= Modal do lead ================= */
+function abrirLead(id) {
+  aberto = id ? getLead(id) : null; canal = null; contatou = false;
+  desenharModal();
+  if (!id) setTimeout(() => $("f_empresa").focus(), 50);
+}
+function fechar() { const eraRasc = aberto && aberto._rascunho; aberto = null; canal = null; modeloSel = null; if (sessao && !fechandoSessao) { sessao = null; } rascunhoDe = null; $("modal").innerHTML = ""; if (!eraRasc && (view === "buscar" || view === "salvas")) { const y = scrollY; render(); scrollTo({ top: y }); } }
+addEventListener("keydown", e => { if (e.key === "Escape" && $("modal").innerHTML) fechar(); });
+function roteiroHTML(l) {
+  return esc(preencher(db.config.roteiro, l)).replace(/^\[(.+?)\][ \t]*\n/gm, '<span class="sec">$1</span>');
+}
+function painelCanal(l) {
+  const n = numero(l.telefone);
+  const aviso = t => `<p class="hint" style="margin-bottom:12px">${t}</p>`;
+  if (canal === "ligacao") return `${n ? "" : aviso("Sem telefone. Preencha o campo Telefone e salve.")}
+    <button class="btn call" style="width:100%;margin-bottom:16px" onclick="acao()" ${n ? "" : "disabled"}>${ICON.hoje}Ligar agora</button>
+    <div class="script">${roteiroHTML(l)}</div>`;
+  if (canal === "visita") return `${aviso("Use o roteiro como guia na conversa e registre o resultado abaixo.")}<div class="script">${roteiroHTML(l)}</div>`;
+  const lista = modelosDoCanal(canal), sug = proximoModelo(l, canal);
+  if (!modeloSel || !lista.find(m => m.id === modeloSel)) modeloSel = sug ? sug.id : null;
+  const mod = lista.find(m => m.id === modeloSel);
+  const tpl = mod ? mod.texto : ({ whats: db.config.whats, insta: db.config.insta, email: db.config.email }[canal]);
+  const pode = canal === "whats" ? !!n : canal === "email" ? !!l.email : true;
+  const rotulo = { whats: "Abrir WhatsApp com a mensagem", insta: l.instagram ? "Copiar mensagem e abrir Instagram" : "Copiar mensagem e procurar o Instagram", email: "Abrir e-mail com a mensagem" }[canal];
+  const falta = { whats: "Sem telefone. Preencha o campo Telefone e salve.", email: "Sem e-mail. Preencha o campo E-mail e salve." }[canal];
+  return `${pode ? "" : aviso(falta)}
+    ${canal === "email" ? `<label class="f" style="margin-bottom:10px">Assunto<input class="in" id="msg_assunto" value="${esc(preencher(db.config.emailAssunto, l))}"></label>` : ""}
+    ${lista.length ? `<label class="f" style="margin-bottom:10px">Modelo${sug ? ` <span class="hint">sugerido: ${esc(sug.nome)}</span>` : ""}<select class="in" onchange="modeloSel=this.value;desenharModal()">${lista.map(m => `<option value="${m.id}" ${m.id === modeloSel ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}</select></label>` : ""}
+    <label class="f">Mensagem (pode editar antes de enviar)<textarea class="in" id="msg_txt" style="min-height:${canal === "email" ? 230 : 150}px">${esc(preencher(tpl, l))}</textarea></label>
+    <button class="btn ${CANAIS.find(c => c[0] === canal)[3]}" style="width:100%;margin-top:12px" onclick="acao()" ${pode ? "" : "disabled"}>${ICON[canal]}${rotulo}</button>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm ghost" onclick="abrirPrevia()">Ver prévia do site</button><button class="btn sm ghost" onclick="copiarPrevia()">Copiar link da prévia</button></div>`;
+}
+function desenharModal() {
+  const l = aberto || { status: "novo", notas: [], tentativas: 0 }, novo = !aberto, rasc = !!(aberto && aberto._rascunho);
+  const campo = (k, t, ph = "", type = "text") => `<label class="f">${t}<input class="in" id="f_${k}" type="${type}" value="${esc(l[k] || "")}" placeholder="${ph}"></label>`;
+  const form = `<div class="panel">
+    <div class="mhead"><div style="display:flex;gap:14px;align-items:flex-start">${novo ? "" : avatar(l.empresa, l.nicho).replace('class="av"', 'class="av av-lg"')}<div><h2>${novo ? "Novo lead" : esc(l.empresa)}</h2>${novo ? "" : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="st st-${l.status}">${NOME_STATUS[l.status]}</span>${scoreHTML(l)}${pills(l)}</div>`}</div></div>
+      <button class="x" onclick="fechar()" aria-label="Fechar">✕</button></div>
+    ${novo || canal ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><button class="btn pri" onclick="contatar('${l.id}')">Contatar</button><button class="btn" onclick="abrirPrevia()">Ver prévia do site</button><button class="btn ghost" onclick="copiarPrevia()">Copiar link da prévia</button>${l.maps ? `<a class="btn ghost" href="${esc(l.maps)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ""}</div>`}
+    ${!novo && (l.horarioTxt || l.endereco) ? `<div class="info-lead">${l.endereco ? `<div><span>Endereço</span>${esc(l.endereco)}</div>` : ""}${l.horarioTxt ? `<div><span>Horário</span>${esc(l.horarioTxt)}</div>` : ""}${l.nota ? `<div><span>Google</span>★ ${l.nota} · ${l.avaliacoes || 0} avaliações</div>` : ""}</div>` : ""}
+    <div class="grid2">
+      ${campo("empresa", "Empresa *")}${campo("telefone", "Telefone / WhatsApp", "(17) 99999-9999")}
+      ${campo("nicho", "Nicho", "barbearia, pizzaria...")}${campo("cidade", "Cidade")}
+      ${campo("instagram", "Instagram", "@perfil ou link")}${campo("email", "E-mail", "contato@empresa.com", "email")}
+      ${campo("site_url", "Site atual", "vazio se não tiver")}
+      <label class="f">Status<select class="in" id="f_status">${STATUS.map(([v, t]) => `<option value="${v}" ${l.status === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      ${campo("followup", "Próximo retorno", "", "date")}
+      <label class="f">Valor da proposta (R$)<input class="in" id="f_valor" type="number" min="0" step="50" value="${esc(l.valor || "")}" placeholder="${esc(db.config.precoPadrao || "ex: 900")}"></label>
+    </div>
+    <label class="check" style="margin:12px 0"><input type="checkbox" id="f_tem_site" ${l.tem_site ? "checked" : ""}>Já tem site</label>
+    ${campo("situacao", "Situação da negociação", "ex: pediu orçamento, vai falar com o sócio")}
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn pri" onclick="salvarLead()">${rasc ? "Salvar no CRM" : "Salvar"}</button><button class="btn ghost" onclick="fechar()">Fechar</button>
+      ${novo || rasc ? "" : `<button class="btn danger" style="margin-left:auto" onclick="excluir()">Excluir</button>`}</div>
+    ${!novo ? diagHTML(l) : ""}
+    ${rasc ? `<p class="hint" style="margin-top:10px">Esta empresa ainda não está no CRM. Ela entra automaticamente quando você salvar, escrever uma observação ou contatar.</p>` : ""}
+    ${novo ? "" : `<div class="sep"></div><h2>Observações <span class="n">${l.notas.length}</span></h2>
+      <div style="display:flex;gap:8px;margin-bottom:12px"><input class="in" id="nova" placeholder="ex: atendeu, achou caro, ligar sexta" onkeydown="if(event.key==='Enter')addNota()"><button class="btn" onclick="addNota()">Adicionar</button></div>
+      <div class="notes">${l.notas.length ? l.notas.map(n => `<div class="note"><small>${new Date(n.data).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>${esc(n.texto)}</div>`).join("") : `<p class="hint">Nenhuma observação ainda.</p>`}</div>`}
+  </div>`;
+  const lado = !novo && canal ? `<div class="stack" style="align-content:start;gap:18px">
+    <div class="panel"><h2>Contato</h2>
+      <div class="tabs" role="tablist">${CANAIS.map(([k, t, ic]) => `<button class="tab ${canal === k ? "on" : ""}" role="tab" aria-selected="${canal === k}" onclick="canal='${k}';desenharModal()">${ICON[ic]}${t}</button>`).join("")}</div>
+      ${painelCanal(l)}</div>
+    <div class="panel"><h2>Como foi?</h2>
+      <input class="in" id="r_obs" placeholder="Observação rápida (opcional)" style="margin-bottom:10px">
+      <label class="f" style="margin-bottom:12px">Se pediu retorno, quando?<input class="in" id="r_data" type="date" value="${diaMais(1)}"></label>
+      <div class="results">${RESULTADOS.map(([k, t, c]) => `<button class="btn sm" onclick="resultado('${k}')"><span class="dot" style="background:${c}"></span>${t}</button>`).join("")}</div>
+    </div></div>` : "";
+  const obsAtual = $("r_obs")?.value, scrollY0 = $("modal").querySelector(".modal")?.scrollTop;
+  $("modal").innerHTML = `<div class="modal" onclick="if(event.target===this)fechar()">${barraSessao()}<div class="box ${lado ? "" : "solo"}">${form}${lado}</div></div>`;
+  if (obsAtual && $("r_obs")) $("r_obs").value = obsAtual;
+  if (scrollY0) $("modal").querySelector(".modal").scrollTop = scrollY0;
+}
+function salvarLead() {
+  const g = k => $("f_" + k).value.trim();
+  if (!g("empresa")) { $("f_empresa").focus(); return toast("Coloque o nome da empresa"); }
+  const d = { valor: parseFloat(g("valor")) || 0, empresa: g("empresa"), telefone: g("telefone"), email: g("email"), nicho: g("nicho"), cidade: g("cidade"), instagram: g("instagram"), site_url: g("site_url"), followup: g("followup"), situacao: g("situacao"), tem_site: $("f_tem_site").checked };
+  if (aberto && aberto._rascunho) { aberto.status = g("status"); Object.assign(aberto, d); efetivar(); salvar(); fechar(); render(); return; }
+  if (!aberto) db.leads.unshift({ id: uid(), criado: new Date().toISOString(), notas: [], tentativas: 0, status: g("status"), ...d });
+  else { mudarStatus(aberto, g("status")); Object.assign(aberto, d); }
+  salvar(); fechar(); render(); toast("Lead salvo");
+}
+function addNota() { const t = $("nova").value.trim(); if (!t) return;
+  if (aberto._rascunho) { const g = k => $("f_" + k)?.value.trim() ?? aberto[k]; Object.assign(aberto, { empresa: g("empresa") || aberto.empresa, telefone: g("telefone"), email: g("email"), nicho: g("nicho"), cidade: g("cidade"), instagram: g("instagram"), site_url: g("site_url"), followup: g("followup"), situacao: g("situacao"), status: g("status") }); efetivar(); }
+  nota(aberto, t); salvar(); desenharModal(); render(); $("nova").focus(); }
+function excluir() { if (!confirm(`Excluir ${aberto.empresa}? As observações também serão apagadas.`)) return; db.leads = db.leads.filter(l => l !== aberto); salvar(); fechar(); render(); toast("Lead excluído"); }
+
+/* ================= Backup ================= */
+async function exportar() {
+  db.config.ultimoBackup = new Date().toISOString(); salvar();
+  const copia = JSON.parse(JSON.stringify(db)); delete copia.config.googleKey;
+  Object.keys(copia.config).filter(k => k.startsWith("gs_")).forEach(k => delete copia.config[k]);
+  try { copia.buscasSalvas = await cache.all(); } catch (e) {}
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(copia)], { type: "application/json" }));
+  a.download = `maplead-backup-${hoje()}.json`; a.click(); render(); toast("Backup baixado, com leads e pesquisas salvas");
+}
+function importar(inp) {
+  const f = inp.files[0]; if (!f) return;
+  f.text().then(async t => {
+    try { const d = JSON.parse(t); if (!Array.isArray(d.leads)) throw 0;
+      if (!confirm(`Restaurar ${d.leads.length} leads${d.buscasSalvas ? ` e ${d.buscasSalvas.length} pesquisas salvas` : ""}? Isso substitui os dados atuais.`)) return;
+      const buscas = d.buscasSalvas || []; delete d.buscasSalvas;
+      if (d.config) d.config.googleKey = db.config.googleKey;
+      localStorage.setItem(KEY, JSON.stringify(d));
+      for (const b of buscas) { try { await cache.set(b); } catch (e) {} }
+      location.reload();
+    } catch (e) { toast("Arquivo de backup inválido"); }
+  }); inp.value = "";
+}
+
+/* ================= MapLead Pro: pontuação, diagnóstico, faturamento, sessão, cadência, prévia ================= */
+
+/* ---- Telefone: celular (provável WhatsApp) ou fixo ---- */
+function tipoFone(t) {
+  let n = (t || "").replace(/\D/g, "");
+  if (n.startsWith("55") && n.length >= 12) n = n.slice(2);
+  if (n.startsWith("0800") || n.startsWith("0300")) return "fixo";
+  if (n.length === 11 && n[2] === "9") return "celular";
+  if (n.length === 10) return "fixo";
+  return n ? "?" : "";
+}
+
+/* ---- Horário de funcionamento (Places: regularOpeningHours.periods) ---- */
+function abertoAgora(x) {
+  const p = x && x.periodos; if (!p || !p.length) return null;
+  const d = new Date(), dia = d.getDay(), min = d.getHours() * 60 + d.getMinutes();
+  if (p.length === 1 && p[0].open && !p[0].close) return true; // 24h
+  return p.some(o => {
+    if (!o.open || !o.close) return false;
+    const a = o.open.day * 1440 + (o.open.hour || 0) * 60 + (o.open.minute || 0);
+    let f = o.close.day * 1440 + (o.close.hour || 0) * 60 + (o.close.minute || 0);
+    let agora = dia * 1440 + min;
+    if (f <= a) f += 7 * 1440;
+    if (agora < a) agora += 7 * 1440;
+    return agora >= a && agora < f;
+  });
+}
+
+/* ---- Pontuação de oportunidade (0 a 100) ---- */
+function pontuar(x) {
+  const site = x.site || x.site_url || (x.tem_site ? "sim" : "");
+  const social = x.instagram && !site;
+  let s = 0;
+  if (!site) s += 40; else if (x.diag && x.diag.perf != null) s += x.diag.perf < 50 ? 28 : x.diag.perf < 80 ? 15 : 0; else s += 8;
+  if (social) s += 8;
+  const tf = tipoFone(x.telefone);
+  s += tf === "celular" ? 16 : tf === "fixo" ? 7 : 0;
+  const av = +x.avaliacoes || 0;
+  s += av >= 80 ? 18 : av >= 30 ? 14 : av >= 10 ? 10 : av >= 3 ? 5 : 0;
+  if ((+x.nota || 0) >= 4.5) s += 6;
+  if (x.email) s += 4;
+  if (x.foraCidade) s -= 10;
+  return Math.max(0, Math.min(100, s));
+}
+function scoreHTML(x) {
+  const s = pontuar(x), c = s >= 70 ? "hot" : s >= 45 ? "warm" : "cold";
+  return `<span class="score s-${c}" title="Pontuação de oportunidade: ${s} de 100. Considera site, telefone celular, avaliações e nota.">${s}</span>`;
+}
+function pillsExtra(x) {
+  const p = [], tf = tipoFone(x.telefone), ab = abertoAgora(x);
+  if (tf === "celular") p.push(`<span class="pill cel">Celular · WhatsApp</span>`);
+  else if (tf === "fixo") p.push(`<span class="pill">Fixo</span>`);
+  if (ab === true) p.push(`<span class="pill aberto">Aberto agora</span>`);
+  else if (ab === false) p.push(`<span class="pill fechado">Fechado agora</span>`);
+  if (x.diag && x.diag.perf != null) p.push(`<span class="pill ${x.diag.perf < 50 ? "late" : x.diag.perf < 80 ? "today" : "aberto"}">Site nota ${x.diag.perf}</span>`);
+  return p.join("");
+}
+
+/* ---- Avatar colorido com as iniciais ---- */
+const PALETA = ["#6366f1", "#ec4899", "#14b8a6", "#f59e0b", "#8b5cf6", "#0ea5e9", "#22c55e", "#f43f5e", "#06b6d4", "#a855f7"];
+function avatar(nome, nicho) {
+  const k = norm(nicho || nome || ""), h = [...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const ini = (nome || "?").replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+  const c1 = PALETA[h % PALETA.length], c2 = PALETA[(h >> 3) % PALETA.length];
+  return `<span class="av" style="background:linear-gradient(135deg,${c1},${c2})" aria-hidden="true">${esc(ini)}</span>`;
+}
+
+/* ---- Diagnóstico do site (Google PageSpeed Insights, grátis) ---- */
+async function diagnosticar(id) {
+  const l = id ? getLead(id) : aberto; if (!l) return;
+  let url = (l.site_url || "").trim();
+  if (!url) return toast("Esse lead não tem site para analisar");
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  const bt = $("btnDiag"); if (bt) { bt.disabled = true; bt.innerHTML = `<span class="orbit-l" style="width:16px;height:16px;border-width:2px"></span>Analisando o site... (até 1 min)`; }
+  const cats = "&category=performance&category=seo&category=accessibility&category=best-practices";
+  const base = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&locale=pt_BR${cats}`;
+  try {
+    let r = await fetch(base);
+    if ((r.status === 429 || r.status === 403) && db.config.googleKey) r = await fetch(base + "&key=" + encodeURIComponent(db.config.googleKey));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error?.message || "erro " + r.status);
+    const lh = j.lighthouseResult, c = lh.categories, a = lh.audits;
+    const pct = v => v == null ? null : Math.round(v * 100);
+    l.diag = {
+      t: new Date().toISOString(), url,
+      perf: pct(c.performance?.score), seo: pct(c.seo?.score), acess: pct(c.accessibility?.score), boas: pct(c["best-practices"]?.score),
+      lcp: a["largest-contentful-paint"]?.numericValue ? +(a["largest-contentful-paint"].numericValue / 1000).toFixed(1) : null,
+      https: (lh.finalDisplayedUrl || lh.finalUrl || url).startsWith("https"),
+      mobile: a["viewport"]?.score === 1
+    };
+    nota(l, `Diagnóstico do site: velocidade no celular ${l.diag.perf}/100, SEO ${l.diag.seo}/100${l.diag.lcp ? `, abre em ${String(l.diag.lcp).replace(".", ",")} s` : ""}`);
+    salvar(); toast("Diagnóstico pronto");
+  } catch (e) {
+    toast("Não consegui analisar o site: " + (e.message || "tente de novo").slice(0, 90));
+  }
+  if (aberto && aberto.id === l.id) desenharModal();
+  if (!$("modal").innerHTML) render();
+}
+function argumentos(l) {
+  const d = l.diag; if (!d) return "";
+  const a = [];
+  if (d.lcp && d.lcp > 2.5) a.push(`o site de vocês leva cerca de ${String(d.lcp).replace(".", ",")} segundos para abrir no celular, e muita gente desiste antes de carregar`);
+  if (d.perf != null && d.perf < 50) a.push(`o Google dá nota ${d.perf} de 100 para a velocidade do site no celular`);
+  if (d.seo != null && d.seo < 80) a.push(`o site tem pontos que atrapalham aparecer no Google (nota de SEO ${d.seo} de 100)`);
+  if (!d.mobile) a.push(`o site não se ajusta bem à tela do celular`);
+  if (!d.https) a.push(`o site não tem cadeado de segurança (HTTPS), e o navegador mostra "não seguro" para os clientes`);
+  return a.length ? "Fiz uma análise rápida e vi que " + a.join("; ") + "." : "Fiz uma análise rápida e o site está razoável, mas dá para deixar mais moderno e focado em trazer clientes pelo WhatsApp.";
+}
+function diagHTML(l) {
+  if (!(l.site_url || "").trim()) return "";
+  const d = l.diag;
+  const g = (v, t) => v == null ? "" : `<div class="gauge g-${v < 50 ? "bad" : v < 80 ? "mid" : "ok"}"><b>${v}</b><span>${t}</span></div>`;
+  return `<div class="diag"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Diagnóstico do site</h2>
+    <button class="btn sm" id="btnDiag" onclick="diagnosticar('${l.id}')">${d ? "Analisar de novo" : "Analisar o site agora"}</button></div>
+    ${d ? `<div class="gauges">${g(d.perf, "Velocidade no celular")}${g(d.seo, "SEO")}${g(d.acess, "Acessibilidade")}${g(d.boas, "Boas práticas")}</div>
+      <div class="diag-flags"><span class="pill ${d.https ? "aberto" : "late"}">${d.https ? "Tem HTTPS" : "Sem HTTPS"}</span><span class="pill ${d.mobile ? "aberto" : "late"}">${d.mobile ? "Ajusta no celular" : "Não ajusta no celular"}</span>${d.lcp ? `<span class="pill ${d.lcp > 4 ? "late" : d.lcp > 2.5 ? "today" : "aberto"}">Abre em ${String(d.lcp).replace(".", ",")} s</span>` : ""}</div>
+      <div class="args"><b>Argumento de venda</b><p>${esc(argumentos(l))}</p><button class="btn sm" onclick="copiar(argumentos(aberto));toast('Argumento copiado')">Copiar</button></div>
+      <p class="hint">Analisado em ${new Date(d.t).toLocaleDateString("pt-BR")}. Use {diagnostico} nas mensagens para incluir este argumento.</p>`
+    : `<p class="hint" style="margin-top:8px">Mede velocidade no celular, SEO e segurança pelo Google PageSpeed (grátis) e cria um argumento de venda.</p>`}</div>`;
+}
+
+/* ---- Prévia de site personalizada (página demo.html do site LoidSites) ---- */
+function linkPrevia(l) {
+  const base = (db.config.previaBase || "https://loidsites.vercel.app/demo.html").trim();
+  const p = new URLSearchParams();
+  p.set("n", l.empresa || ""); if (l.nicho) p.set("t", l.nicho); if (l.cidade) p.set("c", l.cidade);
+  const n = numero(l.telefone); if (n && tipoFone(l.telefone) === "celular") p.set("w", n); else if (l.telefone) p.set("f", l.telefone);
+  if (l.endereco) p.set("e", l.endereco); if (l.instagram) p.set("i", l.instagram); if (l.nota) p.set("r", `${l.nota}|${l.avaliacoes || 0}`);
+  return base + "?" + p.toString();
+}
+function abrirPrevia(l) { l = l || aberto; if (!l) return; window.open(linkPrevia(l), "_blank"); }
+async function copiarPrevia(l) { l = l || aberto; if (!l) return; await copiar(linkPrevia(l)); toast("Link da prévia copiado"); }
+
+/* ---- Modelos de mensagem + cadência de follow-up ---- */
+const MODELOS_PADRAO = [
+  { id: "m1", nome: "1º contato", canal: "whats", dias: 2, texto: "" },
+  { id: "m2", nome: "Follow-up com prévia", canal: "whats", dias: 3, texto: `Oi, tudo bem? Aqui é o {seu_nome}, da LoidSites. Montei uma prévia de como poderia ficar o site da {empresa}, sem compromisso: {previa}\n\nO que achou? Se quiser, ajusto do jeito de vocês.` },
+  { id: "m3", nome: "Follow-up com diagnóstico", canal: "whats", dias: 4, texto: `Oi! {seu_nome} da LoidSites de novo. {diagnostico}\n\nPosso te mostrar como resolver isso em poucos dias?` },
+  { id: "m4", nome: "Último contato", canal: "whats", dias: 0, texto: `Oi, {seu_nome} aqui. Não quero incomodar, então essa é minha última mensagem. Se em algum momento quiser um site para a {empresa}, é só me chamar. Abraço!` },
+  { id: "i1", nome: "Direct no Instagram", canal: "insta", dias: 3, texto: "" },
+  { id: "e1", nome: "E-mail de apresentação", canal: "email", dias: 4, texto: "" }
+];
+function modelos() {
+  if (!db.config.modelos) {
+    db.config.modelos = MODELOS_PADRAO.map(m => ({ ...m, texto: m.texto || (m.canal === "whats" ? db.config.whats : m.canal === "insta" ? db.config.insta : db.config.email) }));
+    salvar();
+  }
+  return db.config.modelos;
+}
+function modelosDoCanal(c) { return modelos().filter(m => m.canal === c); }
+function proximoModelo(l, c) {
+  const lista = modelosDoCanal(c); if (!lista.length) return null;
+  const enviados = db.eventos.filter(e => e.lead === l.id && e.tipo === c).length;
+  return lista[Math.min(enviados, lista.length - 1)];
+}
+let modeloSel = null;
+function statsModelos() {
+  const st = {};
+  modelos().forEach(m => st[m.id] = { m, env: 0, resp: 0 });
+  const porLead = {};
+  [...db.eventos].sort((a, b) => a.t.localeCompare(b.t)).forEach(e => {
+    if (e.modelo && st[e.modelo]) { st[e.modelo].env++; porLead[e.lead] = e.modelo; }
+    if (e.tipo === "resposta" && porLead[e.lead] && st[porLead[e.lead]]) { st[porLead[e.lead]].resp++; delete porLead[e.lead]; }
+  });
+  return Object.values(st);
+}
+
+/* ---- Valores e faturamento ---- */
+const brl = v => (+v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+function financeiro() {
+  const mes = hoje().slice(0, 7);
+  const fechMes = db.leads.filter(l => l.status === "fechado" && (l.fechadoEm || "").slice(0, 7) === mes);
+  const todosFech = db.leads.filter(l => l.status === "fechado");
+  const props = db.leads.filter(l => l.status === "proposta");
+  const fechado = fechMes.reduce((a, l) => a + (+l.valor || 0), 0);
+  const emProposta = props.reduce((a, l) => a + (+l.valor || +db.config.precoPadrao || 0), 0);
+  const ticket = todosFech.length ? todosFech.reduce((a, l) => a + (+l.valor || 0), 0) / todosFech.length : (+db.config.precoPadrao || 0);
+  const decididas = db.leads.filter(l => l.status === "fechado" || (l.status === "perdido" && l.teveProposta)).length;
+  const taxa = (todosFech.length + 0.3 * 5) / (decididas + 5); // suaviza enquanto há poucos dados
+  const previsao = fechado + emProposta * taxa;
+  const meta = +db.config.metaMes || 0;
+  return { fechado, emProposta, ticket, taxa, previsao, meta, nFech: fechMes.length, nProp: props.length };
+}
+
+/* ---- Sessão de contatos (modo foco) ---- */
+let sessao = null;
+function filaSessao() {
+  const f = filaHoje();
+  const ordenar = arr => [...arr].sort((a, b) => (abertoAgora(b) === true) - (abertoAgora(a) === true) || pontuar(b) - pontuar(a));
+  return [...ordenar(f.atrasados), ...ordenar(f.deHoje), ...ordenar(f.novos)].map(l => l.id);
+}
+function iniciarSessao() {
+  const fila = filaSessao();
+  if (!fila.length) return toast("Não há ninguém para contatar agora. Busque mais leads");
+  sessao = { fila, i: 0, ini: new Date().toISOString(), feitos: 0, respostas: 0, fechados: 0 };
+  abrirDaSessao();
+}
+function abrirDaSessao() {
+  while (sessao && sessao.i < sessao.fila.length && !getLead(sessao.fila[sessao.i])) sessao.i++;
+  if (!sessao || sessao.i >= sessao.fila.length) return encerrarSessao(true);
+  const l = getLead(sessao.fila[sessao.i]);
+  contatar(l.id, numero(l.telefone) ? (tipoFone(l.telefone) === "celular" && l.tentativas >= 2 ? "whats" : "ligacao") : null);
+}
+function pularSessao() { if (!sessao) return; sessao.i++; abrirDaSessao(); }
+function encerrarSessao(fim) {
+  if (!sessao) return;
+  const s = sessao; sessao = null; fechar(); render();
+  const min = Math.max(1, Math.round((Date.now() - new Date(s.ini)) / 60000));
+  $("modal").innerHTML = `<div class="modal" onclick="if(event.target===this)fechar()"><div class="box solo"><div class="panel resumo">
+    <div class="confete" aria-hidden="true"></div>
+    <h2 style="font-size:26px">${fim ? "Fila zerada!" : "Sessão encerrada"}</h2>
+    <p class="sub">${min} minuto${min > 1 ? "s" : ""} de foco.</p>
+    <div class="mini" style="margin:18px 0"><div><b>${s.feitos}</b><span>Contatos</span></div><div><b>${s.respostas}</b><span>Interessados</span></div><div><b>${s.fechados}</b><span>Fechados</span></div><div><b>${s.fila.length - s.i}</b><span>Ficaram na fila</span></div></div>
+    <button class="btn pri" onclick="fechar()">Fechar</button></div></div></div>`;
+}
+function barraSessao() {
+  if (!sessao) return "";
+  const pct = Math.round(sessao.i / sessao.fila.length * 100);
+  return `<div class="sessao-bar"><div><b>Sessão de contatos</b> · ${sessao.i + 1} de ${sessao.fila.length}<div class="sb-prog"><i style="width:${pct}%"></i></div></div>
+    <div style="display:flex;gap:8px"><button class="btn sm" onclick="pularSessao()" title="Atalho: seta para a direita">Pular →</button><button class="btn sm ghost" onclick="encerrarSessao()">Encerrar</button></div>
+    <div class="hint sb-atalhos">Atalhos: <kbd>L</kbd> ligar · <kbd>W</kbd> WhatsApp · <kbd>1</kbd>–<kbd>6</kbd> resultado · <kbd>→</kbd> pular · <kbd>Esc</kbd> sair</div></div>`;
+}
+
+/* ---- Paleta de comandos (Ctrl+K) ---- */
+function abrirPaleta() {
+  $("paleta").innerHTML = `<div class="modal pal-bg" onclick="if(event.target===this)fecharPaleta()"><div class="paleta" role="dialog" aria-label="Buscar">
+    <input class="in" id="palIn" placeholder="Buscar lead, telefone, cidade ou ação..." autocomplete="off" oninput="filtrarPaleta()" onkeydown="teclaPaleta(event)">
+    <div id="palRes" class="pal-res"></div><div class="hint" style="padding:8px 12px">↑ ↓ para escolher · Enter para abrir · Esc para sair</div></div></div>`;
+  $("palIn").focus(); filtrarPaleta();
+}
+function fecharPaleta() { $("paleta").innerHTML = ""; }
+let palItens = [], palI = 0;
+function filtrarPaleta() {
+  const q = norm($("palIn").value);
+  const acoes = [["Iniciar sessão de contatos", "iniciarSessao()"], ["Novo lead", "abrirLead()"], ["Buscar leads", "ir('buscar')"], ["Já pesquisadas", "ir('salvas')"], ["Pipeline", "ir('pipeline')"], ["Números", "ir('numeros')"], ["Consumo da API", "ir('consumo')"], ["Configurações", "ir('config')"], ["Fazer backup", "exportar()"], ["Exportar leads para Excel (CSV)", "exportarCsv()"]]
+    .filter(([t]) => !q || norm(t).includes(q)).map(([t, f]) => ({ t, sub: "Ação", f }));
+  const qd = q.replace(/\D/g, "");
+  const leads = db.leads.filter(l => !q || norm([l.empresa, l.nicho, l.cidade, l.situacao].join(" ")).includes(q) || (qd.length >= 3 && (l.telefone || "").replace(/\D/g, "").includes(qd)))
+    .slice(0, 8).map(l => ({ t: l.empresa, sub: [NOME_STATUS[l.status], l.nicho, l.cidade].filter(Boolean).join(" · "), f: `abrirLead('${l.id}')`, l }));
+  palItens = [...leads, ...acoes].slice(0, 12); palI = 0;
+  $("palRes").innerHTML = palItens.length ? palItens.map((it, i) => `<button class="pal-it ${i === 0 ? "on" : ""}" onmousedown="event.preventDefault();rodarPaleta(${i})">${it.l ? avatar(it.l.empresa, it.l.nicho) : `<span class="av av-acao">›</span>`}<span><b>${esc(it.t)}</b><small>${esc(it.sub)}</small></span></button>`).join("") : `<p class="hint" style="padding:14px">Nada encontrado.</p>`;
+}
+function teclaPaleta(e) {
+  const els = [...document.querySelectorAll(".pal-it")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); palI = (palI + (e.key === "ArrowDown" ? 1 : -1) + els.length) % Math.max(1, els.length); els.forEach((x, i) => x.classList.toggle("on", i === palI)); els[palI]?.scrollIntoView({ block: "nearest" }); }
+  else if (e.key === "Enter") { e.preventDefault(); rodarPaleta(palI); }
+  else if (e.key === "Escape") fecharPaleta();
+}
+function rodarPaleta(i) { const it = palItens[i]; if (!it) return; fecharPaleta(); new Function(it.f)(); }
+
+/* ---- Atalhos de teclado ---- */
+addEventListener("keydown", e => {
+  const digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("paleta").innerHTML ? fecharPaleta() : abrirPaleta(); return; }
+  if (digitando) return;
+  if (sessao && aberto && canal) {
+    const k = e.key.toLowerCase();
+    if (k === "l") { canal = "ligacao"; desenharModal(); acao(); }
+    else if (k === "w") { canal = "whats"; desenharModal(); }
+    else if (/^[1-6]$/.test(k)) resultado(RESULTADOS[+k - 1][0]);
+    else if (e.key === "ArrowRight") pularSessao();
+    else if (e.key === "Escape") { e.stopImmediatePropagation(); encerrarSessao(); }
+    return;
+  }
+  if (!$("modal").innerHTML && !$("paleta").innerHTML) {
+    if (e.key === "n") abrirLead();
+    else if (e.key === "s" && view === "hoje") iniciarSessao();
+  }
+}, true);
+
+/* ---- Exportar leads para Excel (CSV com ;) ---- */
+function exportarCsv() {
+  const cols = [["empresa", "Empresa"], ["nicho", "Nicho"], ["cidade", "Cidade"], ["telefone", "Telefone"], ["email", "E-mail"], ["instagram", "Instagram"], ["site_url", "Site"], ["status", "Status"], ["situacao", "Situação"], ["valor", "Valor (R$)"], ["followup", "Próximo retorno"], ["tentativas", "Tentativas"], ["endereco", "Endereço"]];
+  const cel = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const linhas = [cols.map(c => cel(c[1])).join(";"), ...db.leads.map(l => cols.map(([k]) => cel(k === "status" ? NOME_STATUS[l.status] : l[k])).join(";"))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `maplead-leads-${hoje()}.csv`; a.click(); toast("Planilha baixada");
+}
+
+/* ---- Horário resumido: "Seg–Sex 08:00–18:00 · Sáb 08:00–12:00 · Dom fechado" ---- */
+function resumirHorario(desc) {
+  if (!desc || !desc.length) return "";
+  const curto = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  const h = desc.map(d => (d.split(/:\s(.+)/)[1] || "").replace(/Fechado/i, "fechado").replace(/Atendimento 24 horas|Aberto 24 horas/i, "24h").trim());
+  const grupos = [];
+  h.forEach((x, i) => { const g = grupos[grupos.length - 1]; if (g && g.h === x) g.f = i; else grupos.push({ i, f: i, h: x }); });
+  return grupos.map(g => `${curto[g.i]}${g.f > g.i ? "–" + curto[g.f] : ""} ${g.h}`).join(" · ");
+}
+
+/* ---- Comemoração quando fecha uma venda ---- */
+function festa() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.className = "festa"; box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("i");
+    c.style.cssText = `left:${50 + (Math.random() - .5) * 30}%;background:${PALETA[i % PALETA.length]};--x:${(Math.random() - .5) * 900}px;--y:${-200 - Math.random() * 500}px;--r:${Math.random() * 720}deg;animation-delay:${Math.random() * .15}s`;
+    box.appendChild(c);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2200);
+}
+
+/* ---- App instalável e dados protegidos ---- */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+function atualizarTitulo() { const n = filaHoje().total; document.title = n ? `(${n}) MapLead` : "MapLead"; }
+
+carregarSalvas();
+render();
+if ((db.config.scraperJobs || []).some(j => j.id && ["pending", "working", "ok"].includes(j.status))) pingScraper();
+</script>
+</body>
+</html>
