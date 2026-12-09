@@ -663,11 +663,11 @@ function estimativa() {
   const fonte = db.config.fonte === "scraper" ? "scraper" : "places", q = qtdAtual(), lim = +db.config.limiteBusca || 40;
   const nAreas = area.modo === "bairros" ? Math.max(1, bairrosSel().length) : 1;
   if (fonte === "scraper") {
-    const min = Math.round((q ? q / 20 : 12) * 1.5 * (area.modo === "bairros" ? Math.max(1, nAreas * 0.6) : 1) + 2);
+    const min = Math.round((q ? q / 20 : 12) * 3 * (area.modo === "bairros" ? Math.max(1, nAreas * 0.6) : 1) + 3);
     return `Grátis · cerca de ${min}–${min * 3} minutos`;
   }
-  const base = q ? Math.min(lim, Math.ceil(q / 20) * (area.modo === "bairros" ? 1 : 1) + (area.modo === "bairros" ? nAreas - 1 : 0)) : lim;
-  const nb = q ? Math.min(lim, Math.max(base, Math.ceil(q / 20))) : lim;
+  const base = q ? Math.min(lim, Math.ceil(q / 20) * 3 + nAreas + 2) : lim;
+  const nb = base;
   return `Até ${nb} busca${nb > 1 ? "s" : ""} da API · restam ${Math.max(0, (+db.config.cotaGratis || 1000) - usoMes().n)} no mês`;
 }
 function areaHTML() {
@@ -1024,22 +1024,27 @@ function assinatura() {
   return `cidade|${q}`;
 }
 const CAMPOS_LOC = CAMPOS.replace(",nextPageToken", ",places.location,places.regularOpeningHours,nextPageToken");
-async function buscarPlaces(termos, areas, alvo, limite) {
+// a quantidade pedida conta só as empresas que aparecem com os filtros ligados
+function idsNoCrm() { return new Set(db.leads.flatMap(l => [l.osm, norm(l.empresa)]).filter(Boolean)); }
+function aparece(r, ids) { return (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && (!busca.esconderCrm || !(ids.has(r.id) || ids.has(norm(r.nome)))); }
+function placeParaR(p, cidadeNome) { const w = p.websiteUri || ""; return { id: "g:" + p.id, nome: p.displayName?.text || "", site: SOCIAL.test(w) ? "" : w, foraCidade: !norm(p.formattedAddress).includes(norm(cidadeNome)) }; }
+async function buscarPlaces(termos, areas, alvo, limite, cidadeNome) {
+  const ids = idsNoCrm(); let uteis = 0;
   const vistos = new Map(); let gastas = 0, parcial = false;
-  const falta = () => vistos.size < alvo;
+  const falta = () => uteis < alvo;
   const passa = (p, a) => { if (!a.filtro) return true; const ll = { lat: p.location?.latitude, lng: p.location?.longitude }; return ll.lat != null && a.filtro.some(f => distKm(f, ll) <= f.r); };
-  const add = (ps, a) => (ps || []).forEach(p => { if (p.businessStatus !== "CLOSED_PERMANENTLY" && !vistos.has(p.id) && passa(p, a) && falta()) vistos.set(p.id, p); });
+  const add = (ps, a) => (ps || []).forEach(p => { if (p.businessStatus !== "CLOSED_PERMANENTLY" && !vistos.has(p.id) && passa(p, a)) { const ok = aparece(placeParaR(p, cidadeNome || ""), ids); if (ok && !falta()) return; vistos.set(p.id, p); if (ok) uteis++; } });
   const porArea = Number.isFinite(alvo) ? Math.ceil(alvo / areas.length) : Infinity;
   const fila = areas.map(a => ({ ...a, nivel: 0 }));
   while (fila.length && falta()) {
     if (gastas >= limite) { parcial = true; break; }
-    const a = fila.shift(), rect = { rectangle: { low: a.low, high: a.high } }, ini = vistos.size;
+    const a = fila.shift(), rect = { rectangle: { low: a.low, high: a.high } }, ini = uteis;
     let token = "", pg = 0, ultima = 0;
     do {
       progresso(`Buscando "${termos[0]}"${a.nome && !["cidade", "raio"].includes(a.nome) ? ` em ${a.nome}` : ""}... ${vistos.size} empresas (${gastas} buscas da API)`);
       const j = await google({ textQuery: termos[0], pageSize: 20, locationRestriction: rect, ...(token ? { pageToken: token } : {}) }, CAMPOS_LOC);
       gastas++; pg++; ultima = (j.places || []).length; add(j.places, a); token = j.nextPageToken;
-    } while (token && pg < 3 && gastas < limite && falta() && (vistos.size - ini) < porArea);
+    } while (token && pg < 3 && gastas < limite && falta() && (uteis - ini) < porArea);
     if (pg >= 3 && ultima >= 20 && a.nivel < 3 && falta()) {
       const mLat = (a.low.latitude + a.high.latitude) / 2, mLng = (a.low.longitude + a.high.longitude) / 2;
       [[a.low.latitude, mLat], [mLat, a.high.latitude]].forEach(([la1, la2]) => [[a.low.longitude, mLng], [mLng, a.high.longitude]].forEach(([lo1, lo2]) =>
@@ -1126,7 +1131,7 @@ async function pesquisarScraper() {
   if (scraperModo === "off") { render(); return toast("O scraper está desligado. Abra o atalho Iniciar scraper"); }
   const termos = SINONIMOS[norm(nicho)] || [nicho];
   const q = qtdAtual();
-  const depth = { 20: 2, 40: 4, 60: 6, 100: 10, 200: 18, 0: 25 }[q] || 6;
+  const depth = { 20: 5, 40: 8, 60: 11, 100: 17, 200: 30, 0: 40 }[q] || 11;
   const body = { Name: `${nicho} em ${cidade}`, lang: "pt", depth, email: !!db.config.scraperEmail, max_time: Math.min(90, 10 + depth * 3) * 60 * 1e9 };
   const job = { nicho: nicho.split(" / ")[0], cidade, t: new Date().toISOString(), status: "pending", alvo: q, modo: area.modo };
   if (area.modo === "raio") {
@@ -1211,7 +1216,7 @@ async function importarRows(rows, nicho, cidade, job) {
       lat: isFinite(lat) ? lat : null, lng: isFinite(lng) ? lng : null, foraCidade: !norm(r.address).includes(norm(cidadeNome)) });
   });
   let novos = [...vistos.values()];
-  if (job?.alvo) novos = novos.slice(0, job.alvo);
+  if (job?.alvo) { const ids = idsNoCrm(); let n = 0; novos = novos.filter(r => !aparece(r, ids) || ++n <= job.alvo); }
   return salvarNaPesquisa(nicho, cidade, novos, "scraper", job ? `${job.modo || "cidade"}|${job.alvo ?? ""}|scraper` : "csv");
 }
 async function salvarNaPesquisa(nicho, cidade, novos, tipo, assin) {
@@ -1291,13 +1296,13 @@ async function buscar(forcar = false) {
   }
   const q = qtdAtual(), alvo = q || Infinity, lim = +db.config.limiteBusca || 40;
   const areas = areasDaBusca(g);
-  const max = q ? Math.min(lim, Math.ceil(q / 20) + areas.length + 2) : lim;
+  const max = q ? Math.min(lim, Math.ceil(q / 20) * 3 + areas.length + 2) : lim;
   const resta = (+db.config.cotaGratis || 1000) - usoMes().n;
   if (resta < max && !confirm(resta <= 0 ? `Suas buscas grátis do mês acabaram. Esta pesquisa pode gastar até ${max} buscas pagas (≈ US$ ${(max * (+db.config.precoMil || 35) / 1000).toFixed(2)}). Continuar?` : `Restam ${resta} buscas grátis e esta pesquisa pode gastar até ${max}. O que passar será cobrado. Continuar?`)) return;
   Object.assign(busca, { carregando: true, erro: "", res: null, salvaEm: null }); render();
   try {
     const termos = SINONIMOS[norm(busca.nicho.split(" / ")[0])] || [busca.nicho.split(" / ")[0]];
-    const { lista, gastas, parcial } = await buscarPlaces(termos, areas, alvo, max);
+    const { lista, gastas, parcial } = await buscarPlaces(termos, areas, alvo, max, busca.cidade.split(",")[0].trim());
     salvar();
     const cidadeNome = busca.cidade.split(",")[0].trim();
     const res = lista.map(p => {
