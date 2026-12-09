@@ -413,6 +413,7 @@ db.leads = db.leads || [];
 db.eventos = db.eventos || [];
 db.config = Object.assign({ meta: 20, nome: "", googleKey: "", cidades: [], roteiro: ROTEIRO_PADRAO, whats: WHATS_PADRAO, insta: INSTA_PADRAO, emailAssunto: EMAIL_ASSUNTO_PADRAO, email: EMAIL_PADRAO, ultimoBackup: null }, db.config || {});
 db.leads.forEach(l => { l.notas = l.notas || []; l.tentativas = l.tentativas || 0; });
+{ const ids = new Set(db.leads.map(l => l.id)); db.eventos = db.eventos.filter(e => ids.has(e.lead)); }
 
 const salvar = () => localStorage.setItem(KEY, JSON.stringify(db));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -525,8 +526,10 @@ function filaHoje() {
   return { atrasados, deHoje, novos, total: atrasados.length + deHoje.length + novos.length };
 }
 function contagem(dias, tipos) {
-  const ini = diaMais(-(dias - 1));
-  return db.eventos.filter(e => e.d >= ini && tipos.includes(e.tipo)).length;
+  const ini = diaMais(-(dias - 1)), existe = new Set(db.leads.map(l => l.id));
+  if (tipos.length === 1 && tipos[0] === "fechado") return db.leads.filter(l => l.status === "fechado" && (l.fechadoEm || "") >= ini).length;
+  const ev = db.eventos.filter(e => e.d >= ini && tipos.includes(e.tipo) && existe.has(e.lead));
+  return tipos.length === 1 && tipos[0] === "resposta" ? new Set(ev.map(e => e.lead)).size : ev.length;
 }
 const CONTATO = ["ligacao", "whats", "insta", "email", "visita"];
 function contatosHoje() { return new Set(db.eventos.filter(e => e.d === hoje() && CONTATO.includes(e.tipo)).map(e => e.lead)).size; }
@@ -1714,7 +1717,7 @@ function salvarLead() {
 function addNota() { const t = $("nova").value.trim(); if (!t) return;
   if (aberto._rascunho) { const g = k => $("f_" + k)?.value.trim() ?? aberto[k]; Object.assign(aberto, { empresa: g("empresa") || aberto.empresa, telefone: g("telefone"), email: g("email"), nicho: g("nicho"), cidade: g("cidade"), instagram: g("instagram"), site_url: g("site_url"), followup: g("followup"), situacao: g("situacao"), status: g("status") }); efetivar(); }
   nota(aberto, t); salvar(); desenharModal(); render(); $("nova").focus(); }
-async function excluir() { const l = aberto; if (!(await confirmar("Excluir lead?", `<b>${esc(l.empresa)}</b> e todas as observações serão apagados. Não dá para desfazer.`, { ok: "Excluir", perigo: true }))) return; db.leads = db.leads.filter(x => x !== l); salvar(); fechar(); render(); toast("Lead excluído"); }
+async function excluir() { const l = aberto; if (!(await confirmar("Excluir lead?", `<b>${esc(l.empresa)}</b> e todas as observações serão apagados. Não dá para desfazer.`, { ok: "Excluir", perigo: true }))) return; db.leads = db.leads.filter(x => x !== l); db.eventos = db.eventos.filter(e => e.lead !== l.id); salvar(); fechar(); render(); toast("Lead excluído"); }
 
 /* ================= Backup ================= */
 async function exportar() {
