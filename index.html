@@ -94,6 +94,9 @@ textarea.in{resize:vertical;min-height:90px;line-height:1.5}
 .pill.site{background:var(--bg-2);color:var(--dim)}
 .st{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px}
 .st-novo{background:var(--blue);color:var(--blue-ink)}.st-contatado{background:var(--lav);color:var(--lav-ink)}.st-respondeu{background:var(--mint);color:var(--mint-ink)}
+.st-sel{border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;padding:3px 22px 3px 10px;border-radius:999px;appearance:none;-webkit-appearance:none;background-repeat:no-repeat;background-position:right 7px center;background-size:9px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2355607a' stroke-width='1.6'/%3E%3C/svg%3E")}
+.st-sel:hover{filter:brightness(.96)}.st-sel:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.st-sel option{background:#fff;color:var(--ink)}
 .st-proposta{background:#fff1d6;color:var(--sand-ink)}.st-fechado{background:var(--sage);color:var(--sage-ink)}.st-perdido{background:var(--rose);color:var(--rose-ink)}
 
 .today-top{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
@@ -472,11 +475,22 @@ function botoes(l) {
     ${n ? `<button class="btn call sm" title="Ligar" onclick="event.stopPropagation();contatar('${l.id}','ligacao',true)">${ICON.hoje}Ligar</button>
     <button class="btn wa sm" title="WhatsApp" onclick="event.stopPropagation();contatar('${l.id}','whats')">${ICON.whats}WhatsApp</button>` : ""}`;
 }
+function seletorStatus(l) {
+  return `<select class="st st-sel st-${l.status}" aria-label="Situação de ${esc(l.empresa)}" onclick="event.stopPropagation()" onchange="statusRapido('${l.id}',this.value)">${STATUS.map(([v, t]) => `<option value="${v}" ${l.status === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+}
+function statusRapido(id, st) {
+  const l = getLead(id); if (!l) return;
+  if (st === "fechado" && !l.valor) { const v = prompt("Valor fechado (R$):", db.config.precoPadrao || ""); if (v !== null && parseFloat(v.replace(",", "."))) l.valor = parseFloat(v.replace(",", ".")); }
+  if (st === "proposta" && !l.valor && db.config.precoPadrao) l.valor = +db.config.precoPadrao;
+  if (["fechado", "perdido"].includes(st)) l.followup = "";
+  mudarStatus(l, st); salvar(); render();
+  toast(`${l.empresa}: ${NOME_STATUS[st]}`); if (st === "fechado") festa();
+}
 function linha(l, i = 0) {
   return `<div class="row" style="animation-delay:${Math.min(i, 12) * 40}ms" onclick="abrirLead('${l.id}')">
     ${avatar(l.empresa, l.nicho)}
     <div class="who">
-      <div class="name">${esc(l.empresa)} <span class="st st-${l.status}">${NOME_STATUS[l.status]}</span>${scoreHTML(l)}</div>
+      <div class="name">${esc(l.empresa)} ${seletorStatus(l)}${scoreHTML(l)}</div>
       <div class="meta">${esc([l.nicho, l.cidade, l.telefone].filter(Boolean).join("  ·  "))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${pills(l)}</div>
       ${l.situacao ? `<div class="sit">${esc(l.situacao)}</div>` : ""}
