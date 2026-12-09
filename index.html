@@ -709,7 +709,7 @@ function estimativa() {
     const min = Math.round((q ? q / 20 : 12) * 3 * (area.modo === "bairros" ? Math.max(1, nAreas * 0.6) : 1) + 3);
     return `Grátis · cerca de ${min}–${min * 3} minutos`;
   }
-  const base = q ? Math.min(lim, Math.ceil(q / 20) * 3 + nAreas + 2) : lim;
+  const base = lim;
   const nb = base;
   return `Até ${nb} busca${nb > 1 ? "s" : ""} da API · restam ${Math.max(0, (+db.config.cotaGratis || 1000) - usoMes().n)} no mês`;
 }
@@ -942,8 +942,8 @@ const SOCIAL = /instagram\.com|facebook\.com|fb\.com|linktr\.ee|wa\.me|whatsapp\
 const SINONIMOS = {
   "otica": ["ótica", "óculos", "óptica"], "barbearia": ["barbearia", "barber shop"], "salao de beleza": ["salão de beleza", "cabeleireiro"],
   "cabeleireiro": ["cabeleireiro", "salão de beleza"], "hamburgueria": ["hamburgueria", "hambúrguer"], "lanchonete": ["lanchonete", "lanches"],
-  "acaiteria": ["açaí", "açaiteria"], "sorveteria": ["sorveteria", "sorvete"], "dentista": ["dentista", "clínica odontológica"],
-  "clinica odontologica": ["clínica odontológica", "dentista"], "academia": ["academia", "academia de musculação"], "pet shop": ["pet shop", "banho e tosa"],
+  "acaiteria": ["açaí", "açaiteria"], "sorveteria": ["sorveteria", "sorvete"], "dentista": ["dentista", "clínica odontológica", "consultório odontológico", "odontologia"],
+  "clinica odontologica": ["clínica odontológica", "dentista", "consultório odontológico", "odontologia"], "academia": ["academia", "academia de musculação"], "pet shop": ["pet shop", "banho e tosa"],
   "clinica veterinaria": ["clínica veterinária", "veterinário"], "oficina mecanica": ["oficina mecânica", "mecânica automotiva"], "lava-rapido": ["lava-rápido", "lava jato"],
   "estetica automotiva": ["estética automotiva", "polimento automotivo"], "auto pecas": ["auto peças", "autopeças"], "advocacia": ["advogado", "escritório de advocacia"],
   "contabilidade": ["contabilidade", "escritório contábil"], "imobiliaria": ["imobiliária", "corretor de imóveis"], "loja de roupas": ["loja de roupas", "boutique"],
@@ -1098,9 +1098,12 @@ async function buscarPlaces(termos, areas, alvo, limite, cidadeNome) {
     for (const a of areas) {
       if (!falta()) break;
       if (gastas >= limite) { parcial = true; break; }
-      progresso(`Buscando "${termo}"... ${vistos.size} empresas (${gastas} buscas da API)`);
-      const j = await google({ textQuery: termo, pageSize: 20, locationRestriction: { rectangle: { low: a.low, high: a.high } } }, CAMPOS_LOC);
-      gastas++; add(j.places, a);
+      let token = "", pg = 0;
+      do {
+        progresso(`Buscando "${termo}"... ${vistos.size} empresas (${gastas} buscas da API)`);
+        const j = await google({ textQuery: termo, pageSize: 20, locationRestriction: { rectangle: { low: a.low, high: a.high } }, ...(token ? { pageToken: token } : {}) }, CAMPOS_LOC);
+        gastas++; pg++; add(j.places, a); token = j.nextPageToken;
+      } while (token && pg < 3 && gastas < limite && falta());
     }
   }
   return { lista: [...vistos.values()], gastas, parcial };
@@ -1158,7 +1161,7 @@ function scraperFila() {
   return `<div class="panel" style="margin-top:22px" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="event.preventDefault();this.classList.remove('drop');importarCsv(event.dataTransfer.files[0])">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Pesquisas no scraper <span class="n">${jobs.length}</span></h2>
       <span><button class="btn sm" onclick="$('csvIn').click()">Importar CSV</button><input id="csvIn" type="file" accept=".csv,text/csv" style="display:none" onchange="importarCsv(this.files[0]);this.value=''"></span></div>
-    ${jobs.length ? `<div class="uso-log" style="margin-top:14px">${jobs.map(j => `<div style="grid-template-columns:1fr auto auto;align-items:center"><span style="color:var(--ink)"><b>${esc(j.nicho)}</b> em ${esc(j.cidade.split(",")[0])}</span>
+    ${jobs.length ? `<div class="uso-log" style="margin-top:14px">${jobs.map(j => `<div style="grid-template-columns:1fr auto auto;align-items:center"><span style="color:var(--ink)"><b>${esc(j.nicho)}</b> em ${esc(j.cidade.split(",")[0])}${j.parte ? ` <small class="hint">parte ${j.parte}</small>` : ""}</span>
       <span class="hint">${new Date(j.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${j.qtd != null ? ` · ${j.qtd} empresas` : ""}</span>
       ${j.status === "importado" ? `<button class="btn sm" onclick="abrirSalva('${esc(chaveBusca(j.nicho, j.cidade))}',true)">Abrir</button>` : `<span class="st ${j.status === "failed" ? "st-perdido" : j.status === "ok" ? "st-fechado" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span>`}</div>`).join("")}</div>`
       : `<p class="hint" style="margin-top:10px">Nenhuma pesquisa ainda. Se baixar um CSV pelo painel do scraper, arraste aqui.</p>`}
@@ -1189,17 +1192,36 @@ async function pesquisarScraper() {
   } else {
     body.keywords = termos.map(t => `${t} em ${cidade}`);
   }
+  // Cidade inteira: o Google Maps mostra no máximo ~120 por pesquisa. Em cidade grande,
+  // divide o mapa em partes e pesquisa cada uma (o resultado se junta na mesma lista).
+  const envios = [{ body, job }];
+  if (area.modo === "cidade") {
+    const lado = Math.max(distKm({ lat: g.vp.low.latitude, lng: g.vp.low.longitude }, { lat: g.vp.high.latitude, lng: g.vp.low.longitude }), distKm({ lat: g.vp.low.latitude, lng: g.vp.low.longitude }, { lat: g.vp.low.latitude, lng: g.vp.high.longitude }));
+    const n = q === 20 ? 1 : lado > 16 ? 3 : lado > 7 ? 2 : 1;
+    if (n > 1) {
+      envios.length = 0;
+      const dLa = (g.vp.high.latitude - g.vp.low.latitude) / n, dLo = (g.vp.high.longitude - g.vp.low.longitude) / n, grupo = uid();
+      for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) {
+        const lat = g.vp.low.latitude + dLa * (i + .5), lng = g.vp.low.longitude + dLo * (k + .5), parte = i * n + k + 1;
+        envios.push({ body: { ...body, keywords: termos, lat: String(lat), lon: String(lng), zoom: n === 3 ? 15 : 14, depth: Math.max(4, Math.ceil(depth * 1.2 / n)), Name: `${nicho} em ${cidade} (parte ${parte} de ${n * n})` },
+          job: { ...job, alvo: null, grupo, parte: `${parte}/${n * n}` } });
+      }
+    }
+  }
   try {
-    if (scraperModo === "auto") {
-      const r = await fetch(ponteBase() + "/api/v1/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const j = await r.json(); if (!r.ok || !j.id) throw new Error(j.message || "erro");
-      job.id = j.id;
-    } else {
-      await fetch(scraperBase() + "/api/v1/jobs", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) });
-      job.status = "enviado";
+    for (const e of envios) {
+      if (scraperModo === "auto") {
+        const r = await fetch(ponteBase() + "/api/v1/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(e.body) });
+        const j = await r.json(); if (!r.ok || !j.id) throw new Error(j.message || "erro");
+        e.job.id = j.id;
+      } else {
+        await fetch(scraperBase() + "/api/v1/jobs", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(e.body) });
+        e.job.status = "enviado";
+      }
     }
   } catch (e) { scraperModo = null; render(); pingScraper(); return toast("Não consegui falar com o scraper. Tente de novo"); }
-  db.config.scraperJobs = [...(db.config.scraperJobs || []), job].slice(-30);
+  db.config.scraperJobs = [...(db.config.scraperJobs || []), ...envios.map(e => e.job)].slice(-40);
+  if (envios.length > 1) toast(`Cidade grande: dividi em ${envios.length} partes para achar mais empresas`);
   lembrarCidade(cidade); salvar(); render();
   toast(scraperModo === "auto" ? "Pesquisa enviada. Ela aparece em Já pesquisadas quando terminar" : "Pesquisa enviada. Quando terminar, baixe o CSV no painel do scraper e importe aqui");
   if (scraperModo === "auto") acompanharJobs(); else setTimeout(() => window.open(scraperBase(), "_blank"), 600);
@@ -1339,7 +1361,7 @@ async function buscar(forcar = false) {
   }
   const q = qtdAtual(), alvo = q || Infinity, lim = +db.config.limiteBusca || 40;
   const areas = areasDaBusca(g);
-  const max = q ? Math.min(lim, Math.ceil(q / 20) * 3 + areas.length + 2) : lim;
+  const max = lim; // o limite de Configurações; para antes se já completou a quantidade
   const resta = (+db.config.cotaGratis || 1000) - usoMes().n;
   if (resta < max && !(await confirmar(resta <= 0 ? "Buscas grátis acabaram" : "Buscas grátis acabando", resta <= 0 ? `Esta pesquisa pode gastar até <b>${max}</b> buscas pagas (≈ US$ ${(max * (+db.config.precoMil || 35) / 1000).toFixed(2)}).` : `Restam <b>${resta}</b> buscas grátis e esta pesquisa pode gastar até <b>${max}</b>. O que passar será cobrado.`, { ok: "Buscar mesmo assim" }))) return;
   Object.assign(busca, { carregando: true, erro: "", res: null, salvaEm: null }); render();
