@@ -325,6 +325,16 @@ kbd{font-family:var(--body);font-size:11px;font-weight:700;padding:1px 6px;borde
 .pal-it b{display:block;font-size:14.5px}.pal-it small{color:var(--muted);font-size:12.5px}
 .pal-it.on,.pal-it:hover{background:var(--acc-soft)}
 .resumo{text-align:center;position:relative;overflow:hidden}.resumo .mini{text-align:left}
+.dlg-bg{z-index:1200;justify-content:center!important;padding:20px}
+.dlg{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 80px -20px rgba(15,23,42,.5);display:grid;gap:14px;animation:pop .3s var(--ease);position:relative;overflow:hidden}
+.dlg::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899)}
+.dlg h2{font-size:21px;margin:0}
+.dlg-txt{color:var(--muted);font-size:14.5px;line-height:1.55}.dlg-txt b{color:var(--ink)}
+.dlg-in{display:flex;align-items:stretch}.dlg-in.com-pre b{display:grid;place-items:center;padding:0 12px;border:1px solid var(--line-2);border-right:0;border-radius:10px 0 0 10px;background:var(--acc-soft);color:var(--acc-ink);font-size:14px}
+.dlg-in.com-pre .in{border-radius:0 10px 10px 0;font-size:18px;font-weight:700}
+.dlg-chips{margin-top:-4px}
+.dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.btn.perigo{background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;border-color:transparent}
 .festa{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden}
 .festa i{position:absolute;bottom:-20px;width:10px;height:14px;border-radius:3px;animation:voa 1.9s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes voa{to{transform:translate(var(--x),calc(var(--y) - 30vh)) rotate(var(--r));opacity:0}}
@@ -348,6 +358,7 @@ kbd{font-family:var(--body);font-size:11px;font-weight:700;padding:1px 6px;borde
 </div>
 <div id="modal"></div>
 <div id="paleta"></div>
+<div id="dialogo"></div>
 <div class="toast" id="toast"><i></i><span></span></div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs></svg>
 
@@ -478,9 +489,9 @@ function botoes(l) {
 function seletorStatus(l) {
   return `<select class="st st-sel st-${l.status}" aria-label="Situação de ${esc(l.empresa)}" onclick="event.stopPropagation()" onchange="statusRapido('${l.id}',this.value)">${STATUS.map(([v, t]) => `<option value="${v}" ${l.status === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
 }
-function statusRapido(id, st) {
+async function statusRapido(id, st) {
   const l = getLead(id); if (!l) return;
-  if (st === "fechado" && !l.valor) { const v = prompt("Valor fechado (R$):", db.config.precoPadrao || ""); if (v !== null && parseFloat(v.replace(",", "."))) l.valor = parseFloat(v.replace(",", ".")); }
+  if (st === "fechado" && !l.valor) { const v = await pedirValor("Venda fechada!", `Quanto a <b>${esc(l.empresa)}</b> vai pagar pelo site?`); if (v) l.valor = v; }
   if (st === "proposta" && !l.valor && db.config.precoPadrao) l.valor = +db.config.precoPadrao;
   if (["fechado", "perdido"].includes(st)) l.followup = "";
   mudarStatus(l, st); salvar(); render();
@@ -946,9 +957,9 @@ function usoCard(compacto) {
     ${!compacto && log.length ? `<div class="sep"></div><h2 style="font-size:15px">Últimas buscas</h2><div class="uso-log">${log.map(x => `<div><span>${new Date(x.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span><span>${esc(x.nicho)} em ${esc(x.cidade)} · ${x.tipo}</span><b>${x.n} busca${x.n > 1 ? "s" : ""} · ${x.achadas} empresas</b></div>`).join("")}</div>` : ""}
   </div>`;
 }
-function ajustarUso() {
-  const v = prompt("Quantas buscas o painel do Google mostra neste mês? (Google Cloud > APIs e serviços > Places API (New) > Métricas)", usoMes().n);
-  if (v === null) return; const n = parseInt(v); if (isNaN(n) || n < 0) return toast("Número inválido");
+async function ajustarUso() {
+  const r = await caixa({ titulo: "Ajustar contador da API", texto: "Coloque quantas buscas o painel do Google mostra neste mês. Fica em Google Cloud → APIs e serviços → Places API (New) → Métricas.", campos: [{ rotulo: "Buscas no mês", tipo: "number", valor: usoMes().n }], ok: "Ajustar" });
+  if (!r) return; const n = parseInt(r[0]); if (isNaN(n) || n < 0) return toast("Número inválido");
   usoMes().n = n; salvar(); render(); toast("Contador ajustado");
 }
 async function google(body, campos, conta = true) {
@@ -1252,8 +1263,8 @@ async function importarCsv(arq) {
   if (!rows.length || !("title" in rows[0])) return toast("Esse CSV não parece ser do google-maps-scraper");
   const pend = (db.config.scraperJobs || []).filter(j => j.status === "enviado").slice(-1)[0];
   const sugN = ($("b_nicho")?.value || "").trim() || pend?.nicho || "", sugC = ($("b_cidade")?.value || "").trim() || pend?.cidade || "";
-  const nicho = (prompt("Nicho desta lista:", sugN) || "").trim(); if (!nicho) return;
-  const cidade = (prompt("Cidade desta lista:", sugC) || "").trim(); if (!cidade) return;
+  const r = await caixa({ titulo: "Importar lista do scraper", texto: `${rows.length} empresas no arquivo. De qual nicho e cidade é esta lista?`, campos: [{ rotulo: "Nicho", valor: sugN, placeholder: "ex: barbearia" }, { rotulo: "Cidade", valor: sugC, placeholder: "ex: Fernandópolis, SP" }], ok: "Importar" });
+  if (!r || !r[0] || !r[1]) return; const [nicho, cidade] = r;
   const n = await importarRows(rows, nicho, cidade);
   if (pend && chaveBusca(pend.nicho, pend.cidade) === chaveBusca(nicho, cidade)) { pend.status = "importado"; pend.qtd = n; salvar(); }
   toast(`${n} empresas importadas`);
@@ -1284,7 +1295,7 @@ function vSalvas() {
     <div class="salvas">${l.map(c => {
       const pct = c.total ? Math.round((c.total - c.falta) / c.total * 100) : 0;
       return `<div class="salva" role="button" tabindex="0" onclick="abrirNaAba('${esc(c.k)}')" onkeydown="if(event.key==='Enter')abrirNaAba('${esc(c.k)}')">
-        <div class="salva-top"><b>${esc(c.nicho)}</b><button class="x" style="width:28px;height:28px" title="Apagar pesquisa" onclick="event.stopPropagation();if(confirm('Apagar a pesquisa ${esc(c.nicho)} em ${esc(cid)}?'))apagarSalva('${esc(c.k)}')">✕</button></div>
+        <div class="salva-top"><b>${esc(c.nicho)}</b><button class="x" style="width:28px;height:28px" title="Apagar pesquisa" onclick="event.stopPropagation();confirmar('Apagar pesquisa?', 'A lista de ${esc(c.nicho)} em ${esc(cid)} será apagada. Os leads que você já adicionou continuam no CRM.', { ok: 'Apagar', perigo: true }).then(v => v && apagarSalva('${esc(c.k)}'))">✕</button></div>
         <div class="salva-num"><b>${c.falta}</b><span>ainda não estão no CRM${c.faltaSemSite !== c.falta ? ` · ${c.faltaSemSite} sem site` : ""}</span></div>
         <div class="salva-bar"><i style="width:${pct}%"></i></div>
         <small>${c.total - c.falta} de ${c.total} no CRM · ${c.tipo} · ${new Date(c.t).toLocaleDateString("pt-BR")}</small>
@@ -1312,7 +1323,7 @@ async function buscar(forcar = false) {
   const areas = areasDaBusca(g);
   const max = q ? Math.min(lim, Math.ceil(q / 20) * 3 + areas.length + 2) : lim;
   const resta = (+db.config.cotaGratis || 1000) - usoMes().n;
-  if (resta < max && !confirm(resta <= 0 ? `Suas buscas grátis do mês acabaram. Esta pesquisa pode gastar até ${max} buscas pagas (≈ US$ ${(max * (+db.config.precoMil || 35) / 1000).toFixed(2)}). Continuar?` : `Restam ${resta} buscas grátis e esta pesquisa pode gastar até ${max}. O que passar será cobrado. Continuar?`)) return;
+  if (resta < max && !(await confirmar(resta <= 0 ? "Buscas grátis acabaram" : "Buscas grátis acabando", resta <= 0 ? `Esta pesquisa pode gastar até <b>${max}</b> buscas pagas (≈ US$ ${(max * (+db.config.precoMil || 35) / 1000).toFixed(2)}).` : `Restam <b>${resta}</b> buscas grátis e esta pesquisa pode gastar até <b>${max}</b>. O que passar será cobrado.`, { ok: "Buscar mesmo assim" }))) return;
   Object.assign(busca, { carregando: true, erro: "", res: null, salvaEm: null }); render();
   try {
     const termos = SINONIMOS[norm(busca.nicho.split(" / ")[0])] || [busca.nicho.split(" / ")[0]];
@@ -1374,10 +1385,10 @@ function togAdd(id, btn) {
   }
   salvar(); atualizarContador();
 }
-function adicionarTodos() {
+async function adicionarTodos() {
   const lista = busca.res.filter(r => (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && !r.noCrm);
   if (!lista.length) return;
-  if (lista.length > 5 && !confirm(`Adicionar todas as ${lista.length} empresas ao CRM?`)) return;
+  if (lista.length > 5 && !(await confirmar("Adicionar todas?", `As <b>${lista.length}</b> empresas desta lista vão para o CRM como novos leads.`, { ok: "Adicionar todas" }))) return;
   lista.forEach(criarLead); salvar(); render(); toast(`${lista.length} leads adicionados`);
 }
 
@@ -1521,12 +1532,17 @@ function vConfig() {
       <label class="f">Texto do e-mail<textarea class="in" id="c_email" style="min-height:220px">${esc(db.config.email)}</textarea></label></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn pri" onclick="salvarConfig()">Salvar configurações</button>
-      <button class="btn ghost" onclick="if(confirm('Voltar o roteiro e as mensagens para o padrão?')){db.config.roteiro=ROTEIRO_PADRAO;db.config.whats=WHATS_PADRAO;db.config.insta=INSTA_PADRAO;db.config.emailAssunto=EMAIL_ASSUNTO_PADRAO;db.config.email=EMAIL_PADRAO;salvar();render();toast('Textos restaurados')}">Restaurar textos padrão</button>
+      <button class="btn ghost" onclick="restaurarTextos()">Restaurar textos padrão</button>
     </div>
     <div class="panel"><h2>Backup</h2><p class="sub" style="margin:0 0 14px">Seus dados ficam só neste navegador. Faça backup toda semana e guarde o arquivo.${db.config.ultimoBackup ? ` Último backup: ${new Date(db.config.ultimoBackup).toLocaleDateString("pt-BR")}.` : ""}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportar()">Baixar backup</button><button class="btn" onclick="exportarCsv()">Exportar leads para Excel</button><button class="btn ghost" onclick="$('imp').click()">Restaurar backup</button>
       <input id="imp" type="file" accept=".json" style="display:none" onchange="importar(this)"></div></div>
   </div>`;
+}
+async function restaurarTextos() {
+  if (!(await confirmar("Restaurar textos padrão?", "O roteiro, as mensagens e os modelos voltam ao texto original. O que você escreveu nesses campos será perdido.", { ok: "Restaurar", perigo: true }))) return;
+  db.config.roteiro = ROTEIRO_PADRAO; db.config.whats = WHATS_PADRAO; db.config.insta = INSTA_PADRAO; db.config.emailAssunto = EMAIL_ASSUNTO_PADRAO; db.config.email = EMAIL_PADRAO; delete db.config.modelos;
+  salvar(); render(); toast("Textos restaurados");
 }
 function lerModelos() {
   document.querySelectorAll("[data-m]").forEach(el => { const m = db.config.modelos[+el.dataset.m]; if (m) m[el.dataset.k] = el.dataset.k === "dias" ? Math.max(0, parseInt(el.value) || 0) : el.value; });
@@ -1579,7 +1595,7 @@ function acao() {
   if (canal === "visita") { registrarContato("visita"); toast("Visita registrada"); }
   if (["whats", "insta", "email"].includes(canal) && (!l.followup || l.followup <= hoje())) { const m = modelos().find(x => x.id === modeloSel); l.followup = m && m.dias ? diaMais(m.dias) : (m ? "" : diaMais(2)); salvar(); }
 }
-function resultado(tipo) {
+async function resultado(tipo) {
   const l = aberto, obs = ($("r_obs")?.value || "").trim(), extra = obs ? ` — ${obs}` : "", nc = NOME_CANAL[canal];
   registrarContato(canal);
   const msg = canal === "ligacao" || canal === "visita";
@@ -1587,7 +1603,7 @@ function resultado(tipo) {
   if (tipo === "depois") { const d = $("r_data")?.value || diaMais(1); nota(l, `${nc}: pediu retorno em ${fmt(d)}${extra}`); l.followup = d; }
   if (tipo === "interesse") { avancar(l, "respondeu"); nota(l, `${nc}: interessado${extra}`); l.followup = diaMais(2); }
   if (tipo === "proposta") { if (!l.valor && db.config.precoPadrao) l.valor = +db.config.precoPadrao; avancar(l, "proposta"); nota(l, `${nc}: pediu proposta${extra}`); l.followup = diaMais(3); }
-  if (tipo === "fechou") { if (!l.valor) { const v = prompt("Valor fechado (R$):", db.config.precoPadrao || ""); if (v !== null && parseFloat(v.replace(",", "."))) l.valor = parseFloat(v.replace(",", ".")); } mudarStatus(l, "fechado"); nota(l, `${nc}: fechou!${extra}`); l.followup = ""; }
+  if (tipo === "fechou") { if (!l.valor) { const v = await pedirValor("Venda fechada!", `Quanto a <b>${esc(l.empresa)}</b> vai pagar pelo site?`); if (v) l.valor = v; } mudarStatus(l, "fechado"); nota(l, `${nc}: fechou!${extra}`); l.followup = ""; }
   if (tipo === "sem") { mudarStatus(l, "perdido"); nota(l, `${nc}: sem interesse${extra}`); l.followup = ""; }
   if (obs && tipo !== "nao") l.situacao = obs;
   salvar();
@@ -1683,7 +1699,7 @@ function salvarLead() {
 function addNota() { const t = $("nova").value.trim(); if (!t) return;
   if (aberto._rascunho) { const g = k => $("f_" + k)?.value.trim() ?? aberto[k]; Object.assign(aberto, { empresa: g("empresa") || aberto.empresa, telefone: g("telefone"), email: g("email"), nicho: g("nicho"), cidade: g("cidade"), instagram: g("instagram"), site_url: g("site_url"), followup: g("followup"), situacao: g("situacao"), status: g("status") }); efetivar(); }
   nota(aberto, t); salvar(); desenharModal(); render(); $("nova").focus(); }
-function excluir() { if (!confirm(`Excluir ${aberto.empresa}? As observações também serão apagadas.`)) return; db.leads = db.leads.filter(l => l !== aberto); salvar(); fechar(); render(); toast("Lead excluído"); }
+async function excluir() { const l = aberto; if (!(await confirmar("Excluir lead?", `<b>${esc(l.empresa)}</b> e todas as observações serão apagados. Não dá para desfazer.`, { ok: "Excluir", perigo: true }))) return; db.leads = db.leads.filter(x => x !== l); salvar(); fechar(); render(); toast("Lead excluído"); }
 
 /* ================= Backup ================= */
 async function exportar() {
@@ -1699,7 +1715,7 @@ function importar(inp) {
   const f = inp.files[0]; if (!f) return;
   f.text().then(async t => {
     try { const d = JSON.parse(t); if (!Array.isArray(d.leads)) throw 0;
-      if (!confirm(`Restaurar ${d.leads.length} leads${d.buscasSalvas ? ` e ${d.buscasSalvas.length} pesquisas salvas` : ""}? Isso substitui os dados atuais.`)) return;
+      if (!(await confirmar("Restaurar backup?", `<b>${d.leads.length}</b> leads${d.buscasSalvas ? ` e <b>${d.buscasSalvas.length}</b> pesquisas salvas` : ""} vão substituir os dados atuais deste navegador.`, { ok: "Restaurar", perigo: true }))) return;
       const buscas = d.buscasSalvas || []; delete d.buscasSalvas;
       if (d.config) d.config.googleKey = db.config.googleKey;
       localStorage.setItem(KEY, JSON.stringify(d));
@@ -1707,6 +1723,36 @@ function importar(inp) {
       location.reload();
     } catch (e) { toast("Arquivo de backup inválido"); }
   }); inp.value = "";
+}
+
+/* ================= Caixas de diálogo no visual do MapLead (no lugar das janelas do navegador) ================= */
+let fecharCaixa = null;
+function caixa({ titulo, texto = "", campos = [], ok = "OK", cancelar = "Cancelar", perigo = false, extra = "" }) {
+  if (fecharCaixa) fecharCaixa(null);
+  return new Promise(resolve => {
+    const fim = v => { fecharCaixa = null; $("dialogo").innerHTML = ""; resolve(v); };
+    fecharCaixa = fim;
+    $("dialogo").innerHTML = `<div class="modal dlg-bg" onclick="if(event.target===this)fecharCaixa(null)"><form class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" onsubmit="event.preventDefault()">
+      <h2 id="dlgT">${titulo}</h2>${texto ? `<p class="dlg-txt">${texto}</p>` : ""}
+      ${campos.map((c, i) => `<label class="f">${esc(c.rotulo || "")}<span class="dlg-in ${c.prefixo ? "com-pre" : ""}">${c.prefixo ? `<b>${esc(c.prefixo)}</b>` : ""}<input class="in" data-i="${i}" type="${c.tipo || "text"}" ${c.tipo === "number" ? 'inputmode="decimal" min="0" step="any"' : ""} value="${esc(c.valor ?? "")}" placeholder="${esc(c.placeholder || "")}"></span></label>
+        ${c.atalhos ? `<div class="chips dlg-chips">${c.atalhos.map(v => `<button type="button" class="chip" onclick="document.querySelector('.dlg input[data-i=&quot;${i}&quot;]').value='${+v.v}'">${esc(v.t)}</button>`).join("")}</div>` : ""}`).join("")}
+      ${extra}
+      <div class="dlg-acts"><button type="button" class="btn ghost" data-a="nao">${cancelar}</button><button type="submit" class="btn ${perigo ? "perigo" : "pri"}" data-a="sim">${ok}</button></div></form></div>`;
+    const form = $("dialogo").querySelector(".dlg");
+    const valores = () => campos.length ? campos.map((c, i) => form.querySelector(`[data-i="${i}"]`).value.trim()) : true;
+    form.querySelector('[data-a="nao"]').onclick = () => fim(null);
+    form.querySelector('[data-a="sim"]').onclick = () => fim(valores());
+    form.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fim(null); } });
+    setTimeout(() => (form.querySelector("input") || form.querySelector('[data-a="sim"]')).focus(), 30);
+  });
+}
+const confirmar = (titulo, texto, opts = {}) => caixa({ titulo, texto, ok: opts.ok || "Confirmar", perigo: opts.perigo }).then(v => !!v);
+async function pedirValor(titulo, texto) {
+  const fi = typeof financeiro === "function" ? financeiro() : {}, padrao = +db.config.precoPadrao || "";
+  const at = [...new Set([padrao, Math.round(fi.ticket || 0)].filter(v => v > 0))].map(v => ({ t: brl(v), v }));
+  const r = await caixa({ titulo, texto, campos: [{ rotulo: "Valor (R$)", tipo: "number", prefixo: "R$", valor: padrao, placeholder: "ex: 900", atalhos: at }], ok: "Salvar valor", cancelar: "Pular" });
+  if (!r) return null; const v = parseFloat(String(r[0]).replace(/\./g, "").replace(",", ".")) || parseFloat(r[0]);
+  return v > 0 ? v : null;
 }
 
 /* ================= MapLead Pro: pontuação, diagnóstico, faturamento, sessão, cadência, prévia ================= */
