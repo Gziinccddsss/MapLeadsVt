@@ -1171,10 +1171,10 @@ function scraperFila() {
   const jobs = (db.config.scraperJobs || []).slice(-8).reverse();
   return `<div class="panel" style="margin-top:22px" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="event.preventDefault();this.classList.remove('drop');importarCsv(event.dataTransfer.files[0])">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Pesquisas no scraper <span class="n">${jobs.length}</span></h2>
-      <span><button class="btn sm" onclick="$('csvIn').click()">Importar CSV</button><input id="csvIn" type="file" accept=".csv,text/csv" style="display:none" onchange="importarCsv(this.files[0]);this.value=''"></span></div>
+      <span style="display:flex;gap:8px">${jobs.some(j => !["pending", "working", "ok"].includes(j.status)) ? `<button class="btn sm ghost" onclick="limparJobs()">Limpar lista</button>` : ""}<button class="btn sm" onclick="$('csvIn').click()">Importar CSV</button><input id="csvIn" type="file" accept=".csv,text/csv" style="display:none" onchange="importarCsv(this.files[0]);this.value=''"></span></div>
     ${jobs.length ? `<div class="uso-log" style="margin-top:14px">${jobs.map(j => `<div style="grid-template-columns:1fr auto auto;align-items:center"><span style="color:var(--ink)"><b>${esc(j.nicho)}</b> em ${esc(j.cidade.split(",")[0])}${j.parte ? ` <small class="hint">parte ${j.parte}</small>` : ""}</span>
       <span class="hint">${new Date(j.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${j.qtd != null ? ` · ${j.qtd} empresas` : ""}</span>
-      ${j.status === "importado" ? `<button class="btn sm" onclick="abrirSalva('${esc(chaveBusca(j.nicho, j.cidade))}',true)">Abrir</button>` : `<span style="display:flex;gap:6px;align-items:center"><span class="st ${j.status === "failed" ? "st-perdido" : j.status === "ok" ? "st-fechado" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span>${j.id && ["pending", "working"].includes(j.status) ? `<button class="btn sm ghost" style="min-height:26px;padding:0 8px" onclick="cancelarJob('${j.id}')">Cancelar</button>` : ""}</span>`}</div>`).join("")}${jobs.filter(j => j.id && ["pending", "working"].includes(j.status)).length > 1 ? `<button class="btn sm ghost" style="justify-self:end;margin-top:6px" onclick="cancelarTodosJobs()">Cancelar todas em andamento</button>` : ""}</div>`
+      ${j.status === "importado" ? `<span style="display:flex;gap:6px;align-items:center"><button class="btn sm" onclick="abrirSalva('${esc(chaveBusca(j.nicho, j.cidade))}',true)">Abrir</button><button class="x" style="width:28px;height:28px" title="Tirar da lista" onclick="tirarJob('${esc(j.id || j.t)}')">✕</button></span>` : !["pending", "working", "ok"].includes(j.status) ? `<span style="display:flex;gap:6px;align-items:center"><span class="st ${j.status === "failed" ? "st-perdido" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span><button class="x" style="width:28px;height:28px" title="Tirar da lista" onclick="tirarJob('${esc(j.id || j.t)}')">✕</button></span>` : `<span style="display:flex;gap:6px;align-items:center"><span class="st ${j.status === "failed" ? "st-perdido" : j.status === "ok" ? "st-fechado" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span>${j.id && ["pending", "working"].includes(j.status) ? `<button class="btn sm ghost" style="min-height:26px;padding:0 8px" onclick="cancelarJob('${j.id}')">Cancelar</button>` : ""}</span>`}</div>`).join("")}${jobs.filter(j => j.id && ["pending", "working"].includes(j.status)).length > 1 ? `<button class="btn sm ghost" style="justify-self:end;margin-top:6px" onclick="cancelarTodosJobs()">Cancelar todas em andamento</button>` : ""}</div>`
       : `<p class="hint" style="margin-top:10px">Nenhuma pesquisa ainda. Se baixar um CSV pelo painel do scraper, arraste aqui.</p>`}
   </div>`;
 }
@@ -1238,6 +1238,12 @@ async function pesquisarScraper() {
   if (scraperModo === "auto") acompanharJobs(); else setTimeout(() => window.open(scraperBase(), "_blank"), 600);
 }
 
+function limparJobs() {
+  const antes = (db.config.scraperJobs || []).length;
+  db.config.scraperJobs = (db.config.scraperJobs || []).filter(j => ["pending", "working", "ok"].includes(j.status));
+  salvar(); render(); toast(`${antes - db.config.scraperJobs.length} itens tirados da lista. As empresas continuam em Já pesquisadas`);
+}
+function tirarJob(k) { db.config.scraperJobs = (db.config.scraperJobs || []).filter(j => (j.id || j.t) !== k || ["pending", "working", "ok"].includes(j.status)); salvar(); render(); }
 async function cancelarJob(id, silencioso) {
   const j = (db.config.scraperJobs || []).find(x => x.id === id); if (!j) return;
   try { await fetch(`${ponteBase()}/api/v1/jobs/${id}`, { method: "DELETE" }); } catch (e) {}
