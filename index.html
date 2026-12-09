@@ -1166,7 +1166,7 @@ function statusScraper() {
 }
 function scraperOpcoes() { return ""; }
 
-const NOME_ST = { pending: "Na fila", working: "Pesquisando...", ok: "Pronto", failed: "Falhou", importado: "Importado", enviado: "Enviado (importe o CSV)" };
+const NOME_ST = { cancelado: "Cancelada", pending: "Na fila", working: "Pesquisando...", ok: "Pronto", failed: "Falhou", importado: "Importado", enviado: "Enviado (importe o CSV)" };
 function scraperFila() {
   const jobs = (db.config.scraperJobs || []).slice(-8).reverse();
   return `<div class="panel" style="margin-top:22px" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="event.preventDefault();this.classList.remove('drop');importarCsv(event.dataTransfer.files[0])">
@@ -1174,7 +1174,7 @@ function scraperFila() {
       <span><button class="btn sm" onclick="$('csvIn').click()">Importar CSV</button><input id="csvIn" type="file" accept=".csv,text/csv" style="display:none" onchange="importarCsv(this.files[0]);this.value=''"></span></div>
     ${jobs.length ? `<div class="uso-log" style="margin-top:14px">${jobs.map(j => `<div style="grid-template-columns:1fr auto auto;align-items:center"><span style="color:var(--ink)"><b>${esc(j.nicho)}</b> em ${esc(j.cidade.split(",")[0])}${j.parte ? ` <small class="hint">parte ${j.parte}</small>` : ""}</span>
       <span class="hint">${new Date(j.t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${j.qtd != null ? ` · ${j.qtd} empresas` : ""}</span>
-      ${j.status === "importado" ? `<button class="btn sm" onclick="abrirSalva('${esc(chaveBusca(j.nicho, j.cidade))}',true)">Abrir</button>` : `<span class="st ${j.status === "failed" ? "st-perdido" : j.status === "ok" ? "st-fechado" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span>`}</div>`).join("")}</div>`
+      ${j.status === "importado" ? `<button class="btn sm" onclick="abrirSalva('${esc(chaveBusca(j.nicho, j.cidade))}',true)">Abrir</button>` : `<span style="display:flex;gap:6px;align-items:center"><span class="st ${j.status === "failed" ? "st-perdido" : j.status === "ok" ? "st-fechado" : "st-proposta"}">${NOME_ST[j.status] || j.status}</span>${j.id && ["pending", "working"].includes(j.status) ? `<button class="btn sm ghost" style="min-height:26px;padding:0 8px" onclick="cancelarJob('${j.id}')">Cancelar</button>` : ""}</span>`}</div>`).join("")}${jobs.filter(j => j.id && ["pending", "working"].includes(j.status)).length > 1 ? `<button class="btn sm ghost" style="justify-self:end;margin-top:6px" onclick="cancelarTodosJobs()">Cancelar todas em andamento</button>` : ""}</div>`
       : `<p class="hint" style="margin-top:10px">Nenhuma pesquisa ainda. Se baixar um CSV pelo painel do scraper, arraste aqui.</p>`}
   </div>`;
 }
@@ -1186,8 +1186,8 @@ async function pesquisarScraper() {
   if (area.modo === "bairros" && !bairrosSel().length) return toast("Marque pelo menos um bairro");
   if (scraperModo === null) await pingScraper();
   if (scraperModo === "off") { render(); return toast("O scraper está desligado. Abra o atalho Iniciar scraper"); }
-  const termos = SINONIMOS[norm(nicho)] || [nicho];
   const q = qtdAtual();
+  const termos = (SINONIMOS[norm(nicho)] || [nicho]).slice(0, q === 0 ? 4 : 2); // poucos termos = pesquisa mais rápida
   const depth = { 20: 5, 40: 8, 60: 11, 100: 17, 200: 30, 0: 40 }[q] || 11;
   const body = { Name: `${nicho} em ${cidade}`, lang: "pt", depth, email: !!db.config.scraperEmail, max_time: Math.min(90, 10 + depth * 3) * 60 * 1e9 };
   const job = { nicho: nicho.split(" / ")[0], cidade, t: new Date().toISOString(), status: "pending", alvo: q, modo: area.modo };
@@ -1208,7 +1208,7 @@ async function pesquisarScraper() {
   const envios = [{ body, job }];
   if (area.modo === "cidade") {
     const lado = Math.max(distKm({ lat: g.vp.low.latitude, lng: g.vp.low.longitude }, { lat: g.vp.high.latitude, lng: g.vp.low.longitude }), distKm({ lat: g.vp.low.latitude, lng: g.vp.low.longitude }, { lat: g.vp.low.latitude, lng: g.vp.high.longitude }));
-    const n = q === 20 ? 1 : lado > 16 ? 3 : lado > 7 ? 2 : 1;
+    const n = 1; // divisão em partes desligada: deixava a pesquisa lenta demais
     if (n > 1) {
       envios.length = 0;
       const dLa = (g.vp.high.latitude - g.vp.low.latitude) / n, dLo = (g.vp.high.longitude - g.vp.low.longitude) / n, grupo = uid();
@@ -1238,6 +1238,16 @@ async function pesquisarScraper() {
   if (scraperModo === "auto") acompanharJobs(); else setTimeout(() => window.open(scraperBase(), "_blank"), 600);
 }
 
+async function cancelarJob(id, silencioso) {
+  const j = (db.config.scraperJobs || []).find(x => x.id === id); if (!j) return;
+  try { await fetch(`${ponteBase()}/api/v1/jobs/${id}`, { method: "DELETE" }); } catch (e) {}
+  j.status = "cancelado"; salvar(); if (!silencioso) { render(); toast("Pesquisa cancelada no scraper"); }
+}
+async function cancelarTodosJobs() {
+  const abertos = (db.config.scraperJobs || []).filter(j => j.id && ["pending", "working"].includes(j.status));
+  for (const j of abertos) await cancelarJob(j.id, true);
+  render(); toast(`${abertos.length} pesquisas canceladas`);
+}
 let acompanhando = null;
 function acompanharJobs() {
   if (acompanhando) return;
