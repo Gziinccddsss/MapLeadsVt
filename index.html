@@ -110,6 +110,12 @@ textarea.in{resize:vertical;min-height:90px;line-height:1.5}
 .ring .val span{font-size:12px;color:var(--muted)}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .mini div{padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.mini .mini-b{padding:12px 14px;border-radius:12px;border:1px solid var(--line);text-align:left;cursor:pointer;font:inherit;color:inherit;transition:transform .2s var(--ease),box-shadow .2s}
+.mini .mini-b:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.mini .mini-b b{display:block;font-family:var(--display);font-size:24px;line-height:1.1}.mini .mini-b span{font-size:12px;color:var(--muted)}
+.mini .mini-b:nth-child(1){background:#eef0ff}.mini .mini-b:nth-child(2){background:#e6fbf4}.mini .mini-b:nth-child(3){background:#fff5e0}.mini .mini-b:nth-child(4){background:#e9fbe9}
+.col.foco{animation:focoCol 2.2s var(--ease)}
+@keyframes focoCol{0%,60%{box-shadow:0 0 0 3px var(--acc),0 16px 40px -16px rgba(99,102,241,.6);background:var(--acc-soft)}}
 .mini div:nth-child(1){background:#eef0ff}.mini div:nth-child(2){background:#e6fbf4}.mini div:nth-child(3){background:#fff5e0}.mini div:nth-child(4){background:#e9fbe9}
 .mini b{display:block;font-family:var(--display);font-size:24px;line-height:1.1}
 .mini span{font-size:12px;color:var(--muted)}
@@ -546,10 +552,10 @@ function vHoje() {
     <div><h2 style="margin-bottom:6px">${pct >= 1 ? "Meta do dia batida" : `Faltam ${meta - feitos} contatos para a meta`}</h2>
       <p class="sub" style="margin:0 0 14px">Empresas contatadas hoje por qualquer canal, contando cada uma uma vez.</p>
       <div class="mini">
-        <div><b>${contagem(1, ["ligacao"])}</b><span>Ligações</span></div>
-        <div><b>${contagem(1, ["whats", "insta", "email"])}</b><span>Mensagens</span></div>
-        <div><b>${contagem(1, ["resposta"])}</b><span>Respostas</span></div>
-        <div><b>${contagem(1, ["fechado"])}</b><span>Fechados</span></div>
+        <button class="mini-b" onclick="irPipeline('contatado')" title="Ver no pipeline"><b>${contagem(1, ["ligacao"])}</b><span>Ligações</span></button>
+        <button class="mini-b" onclick="irPipeline('contatado')" title="Ver no pipeline"><b>${contagem(1, ["whats", "insta", "email"])}</b><span>Mensagens</span></button>
+        <button class="mini-b" onclick="irPipeline('respondeu')" title="Ver no pipeline"><b>${contagem(1, ["resposta"])}</b><span>Respostas</span></button>
+        <button class="mini-b" onclick="irPipeline('fechado')" title="Ver vendas no pipeline"><b>${contagem(1, ["fechado"])}</b><span>Fechados</span></button>
       </div></div>
   </div>
   <div class="stack">
@@ -573,6 +579,15 @@ function vPipeline() {
       ${c.map(l => `<div class="kc" draggable="true" data-id="${l.id}" onclick="abrirLead('${l.id}')"><div class="kc-top">${avatar(l.empresa, l.nicho)}<b>${esc(l.empresa)}</b>${scoreHTML(l)}</div><small>${esc([l.nicho, l.cidade].filter(Boolean).join(" · "))}</small>${l.situacao ? `<div class="sit">${esc(l.situacao)}</div>` : ""}<div class="pills">${pills(l)}</div></div>`).join("")}
     </div>`;
   }).join("")}</div>`;
+}
+let focoPipe = null;
+function irPipeline(st) {
+  focoPipe = st; filtro = ""; ir("pipeline");
+  requestAnimationFrame(() => {
+    const c = document.querySelector(`.col-${st}`); if (!c) return;
+    c.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    c.classList.add("foco"); setTimeout(() => c.classList.remove("foco"), 2200);
+  });
 }
 function ligarDnD() {
   document.querySelectorAll(".kc").forEach(c => {
