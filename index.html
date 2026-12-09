@@ -1070,7 +1070,7 @@ const CAMPOS_LOC = CAMPOS.replace(",nextPageToken", ",places.location,places.reg
 // a quantidade pedida conta só as empresas que aparecem com os filtros ligados
 function idsNoCrm() { return new Set(db.leads.flatMap(l => [l.osm, norm(l.empresa)]).filter(Boolean)); }
 function aparece(r, ids) { return (!busca.soSemSite || !r.site) && (!busca.soCidade || !r.foraCidade) && (!busca.esconderCrm || !(ids.has(r.id) || ids.has(norm(r.nome)))); }
-function placeParaR(p, cidadeNome) { const w = p.websiteUri || ""; return { id: "g:" + p.id, nome: p.displayName?.text || "", site: SOCIAL.test(w) ? "" : w, foraCidade: !norm(p.formattedAddress).includes(norm(cidadeNome)) }; }
+function placeParaR(p, cidadeNome) { const w = p.websiteUri || ""; return { id: "g:" + p.id, nome: p.displayName?.text || "", site: SOCIAL.test(w) ? "" : w, foraCidade: foraDaCidade(cidadeNome, p.location?.latitude, p.location?.longitude, p.formattedAddress) }; }
 async function buscarPlaces(termos, areas, alvo, limite, cidadeNome) {
   const ids = idsNoCrm(); let uteis = 0;
   const vistos = new Map(); let gastas = 0, parcial = false;
@@ -1122,9 +1122,20 @@ const cache = {
 const chaveBusca = (nicho, cidade) => norm(nicho.split(" / ")[0]) + "|" + norm(cidade.split(",")[0]);
 let salvas = [];
 async function carregarSalvas() { try { salvas = (await cache.all()).sort((a, b) => b.t.localeCompare(a.t)); } catch (e) { salvas = []; } if (view === "salvas" && !salvaAberta) render(); }
+// "fora da cidade": usa a posição no mapa (limites da cidade + 15% de folga); sem posição, usa o endereço
+function foraDaCidade(cidade, lat, lng, endereco) {
+  const g = geoCidade(cidade), nome = norm((cidade || "").split(",")[0]);
+  if (g && lat != null && isFinite(lat) && isFinite(lng)) {
+    const fLa = (g.vp.high.latitude - g.vp.low.latitude) * .15, fLo = (g.vp.high.longitude - g.vp.low.longitude) * .15;
+    return !(lat >= g.vp.low.latitude - fLa && lat <= g.vp.high.latitude + fLa && lng >= g.vp.low.longitude - fLo && lng <= g.vp.high.longitude + fLo);
+  }
+  const e = norm(endereco || "");
+  if (!e) return false;
+  return !e.includes(nome) && /\b[a-z]{2}\b,?\s*\d{5}-?\d{3}|-\s*[a-z]{2}$|, [a-z ]+ - [a-z]{2}/.test(e); // só marca fora se o endereço trouxer outra cidade
+}
 function marcarCrm(lista) {
   const ids = new Set(db.leads.flatMap(l => [l.osm, norm(l.empresa)]).filter(Boolean));
-  return lista.map(r => ({ ...r, noCrm: ids.has(r.id) || ids.has(norm(r.nome)), addSessao: null }));
+  return lista.map(r => ({ ...r, foraCidade: foraDaCidade(r.cidade || busca.cidade, r.lat, r.lng, r.endereco), noCrm: ids.has(r.id) || ids.has(norm(r.nome)), addSessao: null }));
 }
 async function abrirSalva(k, naAba) {
   const c = await cache.get(k); if (!c) return toast("Busca salva não encontrada");
@@ -1278,7 +1289,7 @@ async function importarRows(rows, nicho, cidade, job) {
     const emails = (r.emails || "").split(/[,;\s]+/).filter(e => /@/.test(e));
     if (!vistos.has(id)) vistos.set(id, { id, nome: r.title, telefone: (r.phone || "").replace(/^\+55\s?/, ""), site: social ? "" : w, instagram: social ? w : "", email: emails[0] || "",
       endereco: (r.address || "").replace(/, Brazil$|, Brasil$/, "").replace(/,? ?\d{5}-\d{3}/, ""), cidade: cidadeNome, maps: r.link, nota: parseFloat(r.review_rating) || null, avaliacoes: parseInt(r.review_count) || 0,
-      lat: isFinite(lat) ? lat : null, lng: isFinite(lng) ? lng : null, foraCidade: !norm(r.address).includes(norm(cidadeNome)) });
+      lat: isFinite(lat) ? lat : null, lng: isFinite(lng) ? lng : null, foraCidade: foraDaCidade(cidade, lat, lng, r.address) });
   });
   let novos = [...vistos.values()];
   if (job?.alvo) { const ids = idsNoCrm(); let n = 0; novos = novos.filter(r => !aparece(r, ids) || ++n <= job.alvo); }
@@ -1374,7 +1385,7 @@ async function buscar(forcar = false) {
       const w = p.websiteUri || "", social = SOCIAL.test(w);
       return { id: "g:" + p.id, nome: p.displayName?.text || "Sem nome", telefone: p.nationalPhoneNumber || "", site: social ? "" : w, instagram: social ? w : "",
         endereco: (p.formattedAddress || "").replace(/, Brazil$|, Brasil$/, "").replace(/,? ?\d{5}-\d{3}/, ""), cidade: cidadeNome, maps: p.googleMapsUri, nota: p.rating, avaliacoes: p.userRatingCount,
-        lat: p.location?.latitude ?? null, lng: p.location?.longitude ?? null, foraCidade: !norm(p.formattedAddress).includes(norm(cidadeNome)), assin,
+        lat: p.location?.latitude ?? null, lng: p.location?.longitude ?? null, foraCidade: foraDaCidade(busca.cidade, p.location?.latitude, p.location?.longitude, p.formattedAddress), assin,
         periodos: p.regularOpeningHours?.periods || null, horarioTxt: resumirHorario(p.regularOpeningHours?.weekdayDescriptions) };
     });
     db.usoLog = [...(db.usoLog || []), { t: new Date().toISOString(), nicho: busca.nicho.split(" / ")[0], cidade: cidadeNome, n: gastas, achadas: res.length, tipo: area.modo === "cidade" ? (q ? `${q} empresas` : "máximo") : area.modo === "raio" ? `raio ${fmtKm(area.raioKm)}` : `${areas.length} bairros` }].slice(-200);
