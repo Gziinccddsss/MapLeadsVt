@@ -539,7 +539,7 @@ function vHoje() {
   const C = 2 * Math.PI * 56, pct = Math.min(1, feitos / meta);
   const hora = new Date().getHours(), saud = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
   const precisaBackup = db.leads.length && (!db.config.ultimoBackup || (Date.now() - new Date(db.config.ultimoBackup)) > 7 * 864e5);
-  const bloco = (titulo, lista, vazio) => `<section><h2>${titulo} <span class="n">${lista.length}</span></h2>${lista.length ? `<div class="rows">${lista.map(linha).join("")}</div>` : `<p class="empty">${vazio}</p>`}</section>`;
+  const bloco = (titulo, lista, vazio, acao) => `<section><h2>${titulo} <span class="n">${lista.length}</span>${acao && lista.length ? `<span style="margin-left:auto">${acao}</span>` : ""}</h2>${lista.length ? `<div class="rows">${lista.map(linha).join("")}</div>` : `<p class="empty">${vazio}</p>`}</section>`;
   return `
   ${precisaBackup ? `<div class="banner"><span>Faz mais de 7 dias sem backup. Se o navegador for limpo, seus leads somem.</span><button class="btn sm" onclick="exportar()">Fazer backup agora</button></div>` : ""}
   ${!db.leads.length && location.protocol.startsWith("http") ? `<div class="banner info"><span><b>Primeira vez aqui?</b> Para trazer os leads do MapLead do seu PC: lá, clique em Fazer backup; aqui, vá em Configurações e use Restaurar backup.</span><button class="btn sm" onclick="ir('config')">Restaurar backup</button></div>` : ""}
@@ -564,7 +564,7 @@ function vHoje() {
   <div class="stack">
     ${f.atrasados.length ? bloco(`<i class="dotc" style="background:#f43f5e"></i>Atrasados`, f.atrasados, "") : ""}
     ${bloco(`<i class="dotc" style="background:#f59e0b"></i>Retornos de hoje`, f.deHoje, "Nenhum retorno marcado para hoje.")}
-    ${bloco(`<i class="dotc" style="background:#6366f1"></i>Novos para contatar`, [...f.novos].sort((a, b) => pontuar(b) - pontuar(a)), db.leads.length ? "Todos os leads novos já foram contatados. Busque mais leads." : `Nenhum lead ainda. <button class="btn sm" style="margin-left:8px" onclick="ir('buscar')">Buscar leads</button>`)}
+    ${bloco(`<i class="dotc" style="background:#6366f1"></i>Novos para contatar`, [...f.novos].sort((a, b) => pontuar(b) - pontuar(a)), db.leads.length ? "Todos os leads novos já foram contatados. Busque mais leads." : `Nenhum lead ainda. <button class="btn sm" style="margin-left:8px" onclick="ir('buscar')">Buscar leads</button>`, `<button class="btn sm danger" onclick="limparNovos()">Limpar novos</button>`)}
   </div>`;
 }
 
@@ -1605,6 +1605,13 @@ function vConfig() {
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportar()">Baixar backup</button><button class="btn" onclick="exportarCsv()">Exportar leads para Excel</button><button class="btn danger" onclick="limparCrm()">Limpar CRM</button><button class="btn ghost" onclick="$('imp').click()">Restaurar backup</button>
       <input id="imp" type="file" accept=".json" style="display:none" onchange="importar(this)"></div></div>
   </div>`;
+}
+async function limparNovos() {
+  const novos = filaHoje().novos; if (!novos.length) return;
+  if (!(await confirmar("Limpar os novos?", `Os <b>${novos.length}</b> leads que você ainda não contatou saem do CRM. Eles continuam em <b>Já pesquisadas</b>, e de lá você adiciona de novo quem quiser.`, { ok: "Limpar novos", perigo: true }))) return;
+  const ids = new Set(novos.map(l => l.id));
+  db.leads = db.leads.filter(l => !ids.has(l.id)); db.eventos = db.eventos.filter(e => !ids.has(e.lead));
+  salvar(); render(); toast(`${novos.length} leads tirados do CRM`);
 }
 async function limparCrm() {
   const n = db.leads.length; if (!n) return toast("O CRM já está vazio");
