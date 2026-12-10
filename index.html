@@ -1602,9 +1602,22 @@ function vConfig() {
       <button class="btn ghost" onclick="restaurarTextos()">Restaurar textos padrão</button>
     </div>
     <div class="panel"><h2>Backup</h2><p class="sub" style="margin:0 0 14px">Seus dados ficam só neste navegador. Faça backup toda semana e guarde o arquivo.${db.config.ultimoBackup ? ` Último backup: ${new Date(db.config.ultimoBackup).toLocaleDateString("pt-BR")}.` : ""}</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportar()">Baixar backup</button><button class="btn" onclick="exportarCsv()">Exportar leads para Excel</button><button class="btn ghost" onclick="$('imp').click()">Restaurar backup</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="exportar()">Baixar backup</button><button class="btn" onclick="exportarCsv()">Exportar leads para Excel</button><button class="btn danger" onclick="limparCrm()">Limpar CRM</button><button class="btn ghost" onclick="$('imp').click()">Restaurar backup</button>
       <input id="imp" type="file" accept=".json" style="display:none" onchange="importar(this)"></div></div>
   </div>`;
+}
+async function limparCrm() {
+  const n = db.leads.length; if (!n) return toast("O CRM já está vazio");
+  const nf = db.leads.filter(l => l.status === "fechado").length;
+  window._manterFech = nf > 0;
+  const ok = await caixa({ titulo: "Limpar o CRM?", perigo: true, ok: "Limpar CRM",
+    texto: `Os <b>${n}</b> leads saem do CRM, com observações e histórico. As pesquisas continuam em <b>Já pesquisadas</b>, e de lá você adiciona de novo quem quiser. Leads que você cadastrou à mão não voltam. Se quiser segurança, faça um backup antes.`,
+    extra: `${nf ? `<label class="check"><input type="checkbox" checked onchange="window._manterFech=this.checked">${nf === 1 ? "Manter a venda fechada" : `Manter as ${nf} vendas fechadas`} (para o faturamento)</label>` : ""}<button type="button" class="btn sm ghost" style="justify-self:start" onclick="exportar()">Fazer backup antes</button>` });
+  if (!ok) return;
+  const fica = window._manterFech ? db.leads.filter(l => l.status === "fechado") : [];
+  const ids = new Set(fica.map(l => l.id));
+  db.leads = fica; db.eventos = db.eventos.filter(e => ids.has(e.lead));
+  salvar(); render(); toast(`CRM limpo${fica.length ? `, ${fica.length} vendas mantidas` : ""}. As pesquisas continuam em Já pesquisadas`);
 }
 async function restaurarTextos() {
   if (!(await confirmar("Restaurar textos padrão?", "O roteiro, as mensagens e os modelos voltam ao texto original. O que você escreveu nesses campos será perdido.", { ok: "Restaurar", perigo: true }))) return;
